@@ -1,0 +1,44 @@
+{% extends 'orders/base.html' %}
+
+{% block content %}
+    {% for category in categories %}
+        <h2 class="category-title text-center my-5">
+            <i class="fas fa-utensils me-3"></i>{{ category.name }}
+        </h2>
+        <div class="row row-cols-1 row-cols-md-3 g-5">
+            {% for dish in category.dish_set.all %}
+                <div class="col">
+                    <div class="card h-100">
+                        {% if dish.image %}
+                            <img src="{{ dish.image.url }}" class="dish-img card-img-top" alt="{{ dish.name }}">
+                        {% else %}
+                            <div class="dish-img bg-secondary d-flex align-items-center justify-content-center">
+                                <h4 class="text-white">{{ dish.name }}</h4>
+                            </div>
+                        {% endif %}
+                        <div class="card-body d-flex flex-column text-dark">
+                            <h5 class="card-title text-center fw-bold">{{ dish.name }}</h5>
+                            
+                            <div class="mt-auto text-center">
+                                <span class="price-badge d-block mb-4">{{ dish.price }} GNF</span>
+                                
+                                <!-- Bloc "Ajouter" simple et fiable (rechargement de page) -->
+                                <form method="post" action="{% url 'add_to_cart' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="dish_id" value="{{ dish.id }}">
+                                    <div class="input-group w-75 mx-auto">
+                                        <input type="number" name="quantity" value="1" min="1" class="form-control text-center" style="max-width: 80px;">
+                                        <button type="submit" class="btn btn-add">
+                                            <i class="fas fa-cart-plus me-2"></i>Ajouter
+                                        </button>
+                                    </div>
+                                </form>
+                                <!-- Fin du bloc Ajouter -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endfor %}
+{% endblock %}
