@@ -1,0 +1,97 @@
+const express = require('express');
+const router = express.Router();
+const pool = require('../config/db');
+const bcrypt = require('bcryptjs');
+
+// POST /api/eleves - Ajouter un élève + l'inscrire dans une classe
+router.post('/', async (req, res) => {
+  const {
+    matricule,        // ex: "2026-001"
+    nom,
+    prenom,
+    dateNaissance,    // format YYYY-MM-DD
+    sexe,             // "M" ou "F"
+    id_classe         // ← important : on envoie l'ID de la classe (pas le nom)
+  } = req.body;
+
+  // Validation des champs obligatoires
+  if (!matricule || !nom || !prenom || !dateNaissance || !sexe || !id_classe) {
+    return res.status(400).json({
+      success: false,
+      message: 'Tous les champs obligatoires sont requis (matricule, nom, prenom, dateNaissance, sexe, id_classe)'
+    });
+  }
+
+  // Validation supplémentaire (format matricule, etc.)
+  if (!/^\d{4}-\d{3}$/.test(matricule)) {
+    return res.status(400).json({ success: false, message: 'Matricule invalide (format : 2026-001)' });
+  }
+
+  if (!['M', 'F'].includes(sexe.toUpperCase())) {
+    return res.status(400).json({ success: false, message: 'Sexe doit être M ou F' });
+  }
+
+  try {
+    // 1. Hasher mot de passe par défaut
+    const motDePasseDefaut = 'eleve123'; // À changer plus tard (ou générer)
+    const hashedPassword = await bcrypt.hash(motDePasseDefaut, 10);
+
+    // 2. Créer l’utilisateur
+    const userResult = await pool.query(
+      `INSERT INTO utilisateurs (username, mot_de_passe, role, nom, prenom)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id_utilisateur`,
+      [matricule, hashedPassword, 'eleve', nom.trim(), prenom.trim()]
+    );
+
+    const idUtilisateur = userResult.rows[0].id_utilisateur;
+
+    // 3. Créer l’élève
+    const eleveResult = await pool.query(
+      `INSERT INTO eleves (id_utilisateur, matricule, date_naissance, sexe)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id_eleve`,
+      [idUtilisateur, matricule, dateNaissance, sexe.toUpperCase()]
+    );
+
+    const idEleve = eleveResult.rows[0].id_eleve;
+
+    // 4. Vérifier que la classe existe
+    const classeCheck = await pool.query(
+      'SELECT id_classe FROM classes WHERE id_classe = $1',
+      [id_classe]
+    );
+
+    if (classeCheck.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Classe non trouvée (id_classe invalide)' });
+    }
+
+    // 5. Inscrire l’élève dans la classe
+    await pool.query(
+      `INSERT INTO inscriptions (id_eleve, id_classe, annee_scolaire, date_inscription)
+       VALUES ($1, $2, $3, CURRENT_DATE)`,
+      [idEleve, id_classe, '2025-2026'] // ← adapte l'année scolaire
+    );
+
+    // Réponse succès
+    res.status(201).json({
+      success: true,
+      message: 'Élève ajouté et inscrit dans la classe avec succès',
+      id_eleve: idEleve,
+      matricule,
+      nomComplet: `${prenom} ${nom}`,
+      classe_id: id_classe
+    });
+
+  } catch (err) {
+    console.error('Erreur ajout élève :', err);
+
+    if (err.code === '23505') {
+      return res.status(409).json({ success: false, message: 'Ce matricule existe déjà' });
+    }
+
+    res.status(500).json({ success: false, message: 'Erreur serveur interne' });
+  }
+});
+
+module.exports = router;

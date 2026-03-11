@@ -1,0 +1,63 @@
+<%- include('../layout') %>
+
+<div class="container-fluid py-4">
+  <h1 class="mb-4">Tableau de bord Professeur</h1>
+  <p class="lead text-muted">Bienvenue, <%= user.username %> ! Vous enseignez actuellement :</p>
+
+  <div class="row g-4">
+    <!-- Carte : Nombre de classes -->
+    <div class="col-lg-4">
+      <div class="card text-white bg-primary">
+        <div class="card-body">
+          <h5 class="card-title">Classes suivies</h5>
+          <h2 class="display-5">2</h2>
+          <p class="card-text">6ème A et Terminale S1</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte : Nombre d’élèves -->
+    <div class="col-lg-4">
+      <div class="card text-white bg-success">
+        <div class="card-body">
+          <h5 class="card-title">Élèves suivis</h5>
+          <h2 class="display-5">83</h2>
+          <p class="card-text">Moyenne générale actuelle : 14.8 / 20</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte : Absences -->
+    <div class="col-lg-4">
+      <div class="card text-white bg-info">
+        <div class="card-body">
+          <h5 class="card-title">Absences élèves</h5>
+          <h2 class="display-5">42 h</h2>
+          <p class="card-text">Ce trimestre – 68 % justifiées</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions rapides -->
+  <div class="row mt-5">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">Actions rapides</div>
+        <div class="card-body">
+          <div class="d-grid gap-3 d-md-block">
+            <a href="/prof/notes/saisir" class="btn btn-primary btn-lg me-2 mb-3">
+              <i class="fas fa-pen me-2"></i> Saisir des notes
+            </a>
+            <a href="/prof/classes" class="btn btn-outline-primary btn-lg me-2 mb-3">
+              <i class="fas fa-users-rectangle me-2"></i> Voir mes classes
+            </a>
+            <a href="/prof/bulletins" class="btn btn-outline-primary btn-lg mb-3">
+              <i class="fas fa-file-alt me-2"></i> Générer bulletins
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

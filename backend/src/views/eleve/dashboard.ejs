@@ -1,0 +1,82 @@
+<%- include('../layout') %>
+
+<div class="container-fluid py-4">
+  <h1 class="mb-4">Mon Espace Élève</h1>
+  <p class="lead text-muted">Bienvenue, <%= user.username %> ! Voici ton bilan actuel.</p>
+
+  <div class="row g-4">
+    <!-- Carte : Moyenne générale -->
+    <div class="col-lg-4">
+      <div class="card text-white bg-success">
+        <div class="card-body">
+          <h5 class="card-title">Moyenne générale</h5>
+          <h2 class="display-5">14.2 / 20</h2>
+          <p class="card-text">Mention : Assez Bien (1er trimestre)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte : Rang -->
+    <div class="col-lg-4">
+      <div class="card text-white bg-info">
+        <div class="card-body">
+          <h5 class="card-title">Rang dans la classe</h5>
+          <h2 class="display-5">7ᵉ / 38</h2>
+          <p class="card-text">6ème A – Excellent travail !</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte : Absences -->
+    <div class="col-lg-4">
+      <div class="card text-white bg-warning">
+        <div class="card-body">
+          <h5 class="card-title">Absences</h5>
+          <h2 class="display-5">4 h</h2>
+          <p class="card-text">Toutes justifiées ce trimestre</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dernières notes -->
+  <div class="row mt-5">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">Dernières notes (1er trimestre)</div>
+        <div class="card-body">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Matière</th>
+                <th>Note</th>
+                <th>Appréciation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Mathématiques</td>
+                <td class="text-success">15.5 / 20</td>
+                <td>Très bon travail</td>
+              </tr>
+              <tr>
+                <td>Français</td>
+                <td class="text-warning">12.0 / 20</td>
+                <td>Bon niveau</td>
+              </tr>
+              <tr>
+                <td>SVT</td>
+                <td class="text-success">16.0 / 20</td>
+                <td>Excellent</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <a href="/eleve/bulletins" class="btn btn-primary mt-3">
+            <i class="fas fa-file-alt me-2"></i> Voir mon bulletin complet
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

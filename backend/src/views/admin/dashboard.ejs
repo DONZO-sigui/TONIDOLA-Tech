@@ -1,0 +1,111 @@
+<%- include('../layout') %>
+
+<div class="container-fluid py-4">
+  <h1 class="mb-4">Tableau de bord Administrateur</h1>
+  <p class="lead text-muted">Bienvenue, <%= user.username %> ! Voici l’état général de l’établissement.</p>
+
+  <div class="row g-4">
+    <!-- Carte 1 : Nombre d’élèves -->
+    <div class="col-lg-3 col-md-6">
+      <div class="card text-white bg-primary">
+        <div class="card-body">
+          <h5 class="card-title">Élèves inscrits</h5>
+          <h2 class="display-5">245</h2>
+          <p class="card-text">+12 depuis le début de l’année</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte 2 : Professeurs -->
+    <div class="col-lg-3 col-md-6">
+      <div class="card text-white bg-success">
+        <div class="card-body">
+          <h5 class="card-title">Professeurs actifs</h5>
+          <h2 class="display-5">32</h2>
+          <p class="card-text">2 en congé actuellement</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte 3 : Taux de réussite global -->
+    <div class="col-lg-3 col-md-6">
+      <div class="card text-white bg-info">
+        <div class="card-body">
+          <h5 class="card-title">Taux de réussite</h5>
+          <h2 class="display-5">78 %</h2>
+          <p class="card-text">+4 % par rapport au trimestre dernier</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte 4 : Absences totales -->
+    <div class="col-lg-3 col-md-6">
+      <div class="card text-white bg-warning">
+        <div class="card-body">
+          <h5 class="card-title">Absences ce mois</h5>
+          <h2 class="display-5">1 240 h</h2>
+          <p class="card-text">Dont 68 % justifiées</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphiques / Sections rapides -->
+  <div class="row mt-5">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">
+          Évolution des inscriptions (dernières années)
+        </div>
+        <div class="card-body">
+          <canvas id="inscriptionsChart" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header">
+          Actions rapides
+        </div>
+        <div class="card-body">
+          <a href="/admin/eleves" class="btn btn-outline-primary btn-lg w-100 mb-3">
+            <i class="fas fa-users me-2"></i> Gérer les élèves
+          </a>
+          <a href="/admin/professeurs" class="btn btn-outline-primary btn-lg w-100 mb-3">
+            <i class="fas fa-chalkboard-teacher me-2"></i> Gérer les professeurs
+          </a>
+          <a href="/admin/matieres" class="btn btn-outline-primary btn-lg w-100">
+            <i class="fas fa-book me-2"></i> Gérer les matières
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js pour le graphique exemple -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const ctx = document.getElementById('inscriptionsChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['2023', '2024', '2025', '2026'],
+      datasets: [{
+        label: 'Élèves inscrits',
+        data: [180, 210, 238, 245],
+        borderColor: '#0d6efd',
+        tension: 0.4,
+        fill: true,
+        backgroundColor: 'rgba(13, 110, 253, 0.2)'
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { beginAtZero: false }
+      }
+    }
+  });
+</script>
