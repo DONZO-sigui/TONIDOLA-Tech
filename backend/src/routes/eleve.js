@@ -94,4 +94,66 @@ router.post('/', async (req, res) => {
   }
 });
 
+// GET /api/eleves - Récupérer tous les élèves
+router.get('/', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        e.id_eleve,
+        e.matricule,
+        e.date_naissance,
+        e.sexe,
+        e.adresse,
+        e.telephone_tuteur,
+        u.nom,
+        u.prenom,
+        c.nom AS classe,
+        i.id_classe
+      FROM eleves e
+      JOIN utilisateurs u ON u.id_utilisateur = e.id_utilisateur
+      LEFT JOIN inscriptions i ON i.id_eleve = e.id_eleve
+      LEFT JOIN classes c ON c.id_classe = i.id_classe
+      ORDER BY u.nom, u.prenom
+    `);
+
+    res.json({ success: true, eleves: result.rows });
+
+  } catch (err) {
+    console.error('Erreur GET élèves :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
+// DELETE /api/eleves/:id - Supprimer un élève
+router.delete('/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    // Récupérer id_utilisateur avant suppression
+    const eleveResult = await pool.query(
+      'SELECT id_utilisateur FROM eleves WHERE id_eleve = $1', [id]
+    );
+
+    if (eleveResult.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Élève non trouvé' });
+    }
+
+    const idUtilisateur = eleveResult.rows[0].id_utilisateur;
+
+    // Supprimer inscriptions
+    await pool.query('DELETE FROM inscriptions WHERE id_eleve = $1', [id]);
+
+    // Supprimer élève
+    await pool.query('DELETE FROM eleves WHERE id_eleve = $1', [id]);
+
+    // Supprimer utilisateur
+    await pool.query('DELETE FROM utilisateurs WHERE id_utilisateur = $1', [idUtilisateur]);
+
+    res.json({ success: true, message: 'Élève supprimé avec succès' });
+
+  } catch (err) {
+    console.error('Erreur DELETE élève :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 module.exports = router;

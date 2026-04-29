@@ -1,0 +1,61 @@
+/* Couleurs personnalisées */
+:root {
+    --primary: #4e54c8;
+    --primary-dark: #3b3f9e;
+    --success: #28a745;
+    --info: #17a2b8;
+    --warning: #ffc107;
+    --danger: #dc3545;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #333;
+    min-height: 100vh;
+}
+
+.navbar-brand {
+    font-weight: bold;
+}
+
+.card {
+    border-radius: 1rem;
+    overflow: hidden;
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+}
+
+.btn-primary {
+    background: var(--primary);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+}
+
+.display-6 {
+    font-weight: 700;
+}
+
+.text-muted {
+    color: #adb5bd !important;
+}
+
+/* Alertes personnalisées */
+.alert-primary {
+    background-color: rgba(78, 84, 200, 0.1);
+    border-color: rgba(78, 84, 200, 0.5);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1.5rem !important;
+    }
+}

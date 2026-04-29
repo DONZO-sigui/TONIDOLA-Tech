@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ajouter un Élève - Gestion des Notes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .top-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      padding: 1rem 1.5rem;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .menu-toggle {
+      font-size: 1.6rem;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: white;
+    }
+
+    .sidebar {
+      width: 280px;
+      height: calc(100vh - 70px);
+      position: fixed;
+      top: 70px; left: 0;
+      background: #1a1f36;
+      color: white;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      box-shadow: 3px 0 15px rgba(0,0,0,0.3);
+    }
+
+    .sidebar-header {
+      background: #dc3545;
+      padding: 1.4rem;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 0.5rem 0;
+      margin: 0;
+    }
+
+    .sidebar-menu li a {
+      display: flex;
+      align-items: center;
+      color: #c2c7d0;
+      padding: 0.9rem 1.5rem;
+      text-decoration: none;
+      font-size: 1.05rem;
+      transition: all 0.2s;
+    }
+
+    .sidebar-menu li a:hover,
+    .sidebar-menu li a.active {
+      background: #2c334f;
+      color: white;
+      border-left: 5px solid #dc3545;
+    }
+
+    .sidebar-menu i {
+      width: 24px;
+      margin-right: 14px;
+    }
+
+    .main-content {
+      margin-left: 280px;
+      margin-top: 70px;
+      padding: 2rem;
+      transition: margin-left 0.3s ease;
+    }
+
+    .card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      font-weight: 600;
+      padding: 1.2rem 1.5rem;
+      border-radius: 16px 16px 0 0;
+    }
+
+    .photo-preview {
+      width: 160px;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 5px solid #0d6efd;
+      box-shadow: 0 4px 15px rgba(13,110,253,0.3);
+      transition: transform 0.3s;
+    }
+
+    .photo-preview:hover {
+      transform: scale(1.05);
+    }
+
+    .is-invalid {
+      border-color: #dc3545 !important;
+      box-shadow: 0 0 0 0.25rem rgba(220,53,69,0.25) !important;
+    }
+
+    .invalid-feedback-custom {
+      color: #dc3545;
+      font-size: 0.9rem;
+      margin-top: 0.35rem;
+      display: none;
+    }
+
+    .is-invalid ~ .invalid-feedback-custom {
+      display: block;
+    }
+
+    #btnEnregistrer:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .alert-dismissible .btn-close {
+      padding: 0.8rem 1rem;
+    }
+
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.active { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="top-header">
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <h4 class="mb-0">Gestion des Notes</h4>
+    <div class="d-flex align-items-center gap-3">
+      <i class="fas fa-bell text-white"></i>
+      <div class="d-flex align-items-center gap-2">
+        <img src="https://ui-avatars.com/api/?name=Admin&background=dc3545&color=fff" alt="Avatar" class="rounded-circle" width="38">
+        <span class="text-white fw-medium">Admin</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">Gestion des Notes</div>
+    <ul class="sidebar-menu">
+      <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+      <li><a href="ajouter-eleve.html" class="active"><i class="fas fa-user-plus"></i> Ajouter un élève</a></li>
+      <li><a href="liste-eleves.html"><i class="fas fa-users"></i> Liste des élèves</a></li>
+      <li><a href="liste-professeurs.html"><i class="fas fa-user-tie"></i> Liste des professeurs</a></li>
+      <li><a href="matieres.html"><i class="fas fa-book"></i> Matières</a></li>
+      <li><a href="annees-scolaires.html"><i class="fas fa-calendar-alt"></i> Années scolaires</a></li>
+      <li><a href="statistiques-globales.html"><i class="fas fa-chart-bar"></i> Statistiques globales</a></li>
+      <li><a href="parametres.html"><i class="fas fa-cog"></i> Paramètres</a></li>
+    </ul>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="mb-0 fw-bold text-white text-shadow">Ajouter un nouvel élève</h2>
+      <a href="liste-eleves.html" class="btn btn-outline-light">
+        <i class="fas fa-arrow-left me-2"></i> Retour à la liste
+      </a>
+    </div>
+
+    <!-- Zone d'alerte -->
+    <div id="alertBox" class="alert alert-dismissible fade show d-none mb-4" role="alert">
+      <strong id="alertTitle"></strong> <span id="alertMessage"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="card shadow-lg">
+      <div class="card-header d-flex align-items-center">
+        <i class="fas fa-user-plus me-3 fs-4"></i>
+        <h5 class="mb-0">Formulaire d'ajout d'élève</h5>
+      </div>
+
+      <div class="card-body p-4">
+        <form id="ajoutEleveForm" novalidate>
+          <div class="row g-4">
+
+            <!-- Colonne photo -->
+            <div class="col-md-4 text-center">
+              <label class="form-label fw-bold">Photo de l’élève</label>
+              <img id="photoPreview" class="photo-preview mb-3 shadow"
+                   src="https://ui-avatars.com/api/?name=Nouvel+Élève&background=0d6efd&color=fff&size=150" alt="Aperçu">
+              <input type="file" class="form-control" id="photo" accept="image/*">
+              <small class="text-muted d-block mt-2">JPG, PNG — max 2 Mo</small>
+            </div>
+
+            <!-- Colonne formulaire -->
+            <div class="col-md-8">
+              <div class="row g-3">
+
+                <!-- Matricule -->
+                <div class="col-md-6">
+                  <label for="matricule" class="form-label fw-bold">Matricule *</label>
+                  <input type="text" class="form-control" id="matricule" placeholder="Ex : 2027-006" maxlength="8" required>
+                  <div class="invalid-feedback-custom" id="errMatricule">Format exact : 2027-006</div>
+                </div>
+
+                <!-- Nom -->
+                <div class="col-md-6">
+                  <label for="nom" class="form-label fw-bold">Nom *</label>
+                  <input type="text" class="form-control" id="nom" placeholder="Ex : Kouma" required>
+                  <div class="invalid-feedback-custom" id="errNom">Au moins 2 caractères</div>
+                </div>
+
+                <!-- Prénom -->
+                <div class="col-md-6">
+                  <label for="prenom" class="form-label fw-bold">Prénom *</label>
+                  <input type="text" class="form-control" id="prenom" placeholder="Ex : Fatima" required>
+                  <div class="invalid-feedback-custom" id="errPrenom">Au moins 2 caractères</div>
+                </div>
+
+                <!-- Date de naissance -->
+                <div class="col-md-6">
+                  <label for="dateNaissance" class="form-label fw-bold">Date de naissance *</label>
+                  <input type="date" class="form-control" id="dateNaissance" required>
+                  <div class="invalid-feedback-custom" id="errDateNaissance">Âge entre 6 et 25 ans</div>
+                </div>
+
+                <!-- Sexe -->
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Sexe *</label>
+                  <div class="d-flex gap-4 mt-2">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="sexe" id="masculin" value="M" required>
+                      <label class="form-check-label" for="masculin">Masculin</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="sexe" id="feminin" value="F">
+                      <label class="form-check-label" for="feminin">Féminin</label>
+                    </div>
+                  </div>
+                  <div class="invalid-feedback-custom" id="errSexe">Sélection obligatoire</div>
+                </div>
+
+                <!-- Classe (chargée dynamiquement) -->
+                <div class="col-md-6">
+                  <label for="classe" class="form-label fw-bold">Classe actuelle *</label>
+                  <select class="form-select" id="classe" required>
+                    <option value="">Chargement des classes...</option>
+                  </select>
+                  <div class="invalid-feedback-custom" id="errClasse">Sélection obligatoire</div>
+                </div>
+
+                <!-- Téléphone tuteur -->
+                <div class="col-md-6">
+                  <label for="telephoneTuteur" class="form-label fw-bold">Téléphone du tuteur *</label>
+                  <input type="tel" class="form-control" id="telephoneTuteur" placeholder="Ex : +224 622 34 56 78" required>
+                  <div class="invalid-feedback-custom" id="errTelephone">Format : +224 6XX XX XX XX</div>
+                </div>
+
+                <!-- Adresse -->
+                <div class="col-md-6">
+                  <label for="adresse" class="form-label fw-bold">Adresse</label>
+                  <input type="text" class="form-control" id="adresse" placeholder="Ex : Conakry, Ratoma">
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Boutons -->
+          <div class="mt-5 d-flex justify-content-center gap-4">
+            <button type="submit" class="btn btn-success btn-lg px-5" id="btnEnregistrer" disabled>
+              <i class="fas fa-save me-2"></i> Enregistrer l’élève
+            </button>
+            <a href="liste-eleves.html" class="btn btn-outline-secondary btn-lg px-5">
+              Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const API_BASE = 'http://localhost:3000';
+
+    // Hamburger mobile
+    document.getElementById('menuToggle')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('active');
+    });
+
+    // Aperçu photo
+    document.getElementById('photo')?.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          document.getElementById('photoPreview').src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Charger les classes dynamiquement
+    async function chargerClasses() {
+      const select = document.getElementById('classe');
+      try {
+        const res = await fetch(`${API_BASE}/api/classes`);
+        if (!res.ok) throw new Error('Erreur chargement classes');
+
+        const data = await res.json();
+        select.innerHTML = '<option value="">Choisir une classe</option>';
+
+        if (data.success && data.classes?.length) {
+          data.classes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id_classe;
+            opt.textContent = c.nom;
+            select.appendChild(opt);
+          });
+        } else {
+          select.innerHTML = '<option>Aucune classe disponible</option>';
+        }
+      } catch (err) {
+        console.error(err);
+        select.innerHTML = '<option>Erreur chargement</option>';
+      }
+    }
+
+    // Validation en temps réel
+    const form = document.getElementById('ajoutEleveForm');
+    const btn = document.getElementById('btnEnregistrer');
+
+    function validerFormulaire() {
+      let valide = true;
+
+      // Matricule
+      const matricule = document.getElementById('matricule');
+      const okMat = /^\d{4}-\d{3}$/.test(matricule.value.trim());
+      matricule.classList.toggle('is-invalid', !okMat);
+      document.getElementById('errMatricule').style.display = okMat ? 'none' : 'block';
+      if (!okMat) valide = false;
+
+      // Nom
+      const nom = document.getElementById('nom');
+      const okNom = nom.value.trim().length >= 2;
+      nom.classList.toggle('is-invalid', !okNom);
+      document.getElementById('errNom').style.display = okNom ? 'none' : 'block';
+      if (!okNom) valide = false;
+
+      // Prénom
+      const prenom = document.getElementById('prenom');
+      const okPrenom = prenom.value.trim().length >= 2;
+      prenom.classList.toggle('is-invalid', !okPrenom);
+      document.getElementById('errPrenom').style.display = okPrenom ? 'none' : 'block';
+      if (!okPrenom) valide = false;
+
+      // Date naissance
+      const dateN = document.getElementById('dateNaissance');
+      let okDate = false;
+      if (dateN.value) {
+        const age = new Date().getFullYear() - new Date(dateN.value).getFullYear();
+        okDate = age >= 6 && age <= 25;
+      }
+      dateN.classList.toggle('is-invalid', !okDate);
+      document.getElementById('errDateNaissance').style.display = okDate ? 'none' : 'block';
+      if (!okDate) valide = false;
+
+      // Sexe
+      const sexe = document.querySelector('input[name="sexe"]:checked');
+      document.getElementById('errSexe').style.display = sexe ? 'none' : 'block';
+      if (!sexe) valide = false;
+
+      // Classe
+      const classe = document.getElementById('classe');
+      const okClasse = !!classe.value;
+      classe.classList.toggle('is-invalid', !okClasse);
+      document.getElementById('errClasse').style.display = okClasse ? 'none' : 'block';
+      if (!okClasse) valide = false;
+
+      // Téléphone (optionnel mais formaté)
+      const tel = document.getElementById('telephoneTuteur');
+      const okTel = tel.value.trim() === '' || /^\+224\s?\d{3}\s?\d{2}\s?\d{2}\s?\d{2}$/.test(tel.value.trim());
+      tel.classList.toggle('is-invalid', !okTel);
+      document.getElementById('errTelephone').style.display = okTel ? 'none' : 'block';
+      if (!okTel) valide = false;
+
+      btn.disabled = !valide;
+    }
+
+    // Événements validation
+    form.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('input', validerFormulaire);
+      el.addEventListener('change', validerFormulaire);
+    });
+
+    // Validation initiale
+    validerFormulaire();
+
+    // Soumission
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      validerFormulaire();
+      if (btn.disabled) return;
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Enregistrement...';
+
+      const payload = {
+        matricule: document.getElementById('matricule').value.trim(),
+        nom: document.getElementById('nom').value.trim(),
+        prenom: document.getElementById('prenom').value.trim(),
+        dateNaissance: document.getElementById('dateNaissance').value,
+        sexe: document.querySelector('input[name="sexe"]:checked').value,
+        id_classe: parseInt(document.getElementById('classe').value),
+        telephone_tuteur: document.getElementById('telephoneTuteur').value.trim() || null,
+        adresse: document.getElementById('adresse').value.trim() || null
+      };
+
+      try {
+        const res = await fetch('http://localhost:3000/api/eleves', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) throw new Error(result.message || 'Erreur lors de l\'ajout');
+
+        // Succès
+        const alertBox = document.getElementById('alertBox');
+        alertBox.className = 'alert alert-success';
+        alertBox.innerHTML = `Élève <strong>${payload.prenom} ${payload.nom}</strong> ajouté avec succès !`;
+        alertBox.classList.remove('d-none');
+
+        form.reset();
+        document.getElementById('photoPreview').src = "https://ui-avatars.com/api/?name=Nouvel+Élève&background=198754&color=fff&size=150";
+
+        // Recharge classes au cas où
+        chargerClasses();
+
+      } catch (err) {
+        const alertBox = document.getElementById('alertBox');
+        alertBox.className = 'alert alert-danger';
+        alertBox.innerHTML = `Erreur : ${err.message}`;
+        alertBox.classList.remove('d-none');
+
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save me-2"></i> Enregistrer l’élève';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    // Chargement initial
+    chargerClasses();
+  </script>
+</body>
+</html>

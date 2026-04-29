@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Factures - Gestion des Notes</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #f4f6f9;
+      min-height: 100vh;
+      font-family: system-ui, sans-serif;
+      color: #333;
+    }
+
+    /* ── HEADER ── */
+    .top-header {
+      background: #1a73e8;
+      color: white;
+      padding: 0 1.5rem;
+      height: 58px;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .top-header h4 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.3px; }
+    .menu-toggle {
+      font-size: 1.5rem;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: white;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 260px;
+      height: calc(100vh - 58px);
+      position: fixed;
+      top: 58px; left: 0;
+      background: #1e2228;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+    .sidebar-header {
+      background: #e53935;
+      padding: 1rem 1.2rem;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: white;
+    }
+    .sidebar-menu { list-style: none; padding: 0.4rem 0; }
+    .sidebar-menu li a {
+      display: flex;
+      align-items: center;
+      color: #c9cdd4;
+      padding: 0.8rem 1.4rem;
+      text-decoration: none;
+      font-size: 1rem;
+      transition: background 0.2s;
+    }
+    .sidebar-menu li a:hover { background: #2c3038; color: #fff; }
+    .sidebar-menu li a.active {
+      background: #2c3038;
+      border-left: 4px solid #e53935;
+      color: #fff;
+    }
+    .sidebar-menu i { width: 22px; margin-right: 10px; font-size: 1rem; }
+
+    /* ── CONTENU ── */
+    .main-content {
+      margin-left: 260px;
+      margin-top: 58px;
+      padding: 2rem 2.5rem;
+      background: #fff;
+      min-height: calc(100vh - 58px);
+    }
+
+    /* ── STATS ── */
+    .stat-box {
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .stat-box .stat-icon { font-size: 2rem; opacity: 0.85; }
+    .stat-box .stat-num { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+    .stat-box .stat-label { font-size: 0.8rem; opacity: 0.9; margin-top: 2px; }
+
+    /* ── TABLE ── */
+    .table-card {
+      border: none;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    .table-card-header {
+      background: #1a73e8;
+      color: white;
+      padding: 0.75rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .table thead tr th {
+      background: #f0f2f5;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #444;
+      padding: 0.75rem 1rem;
+      border-bottom: 2px solid #dee2e6;
+    }
+    .table tbody tr td {
+      padding: 0.7rem 1rem;
+      vertical-align: middle;
+      font-size: 0.95rem;
+    }
+    .table tbody tr:hover { background: #f8f9ff; }
+
+    /* ── BOUTONS ── */
+    .btn-action {
+      width: 34px; height: 34px;
+      border-radius: 6px;
+      border: 2px solid;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.85rem;
+    }
+    .btn-voir  { border-color: #1a73e8; color: #1a73e8; }
+    .btn-payer { border-color: #28a745; color: #28a745; }
+    .btn-suppr { border-color: #dc3545; color: #dc3545; }
+    .btn-voir:hover  { background: #1a73e8; color: white; }
+    .btn-payer:hover { background: #28a745; color: white; }
+    .btn-suppr:hover { background: #dc3545; color: white; }
+
+    /* ── BADGES ── */
+    .badge-paye    { background: #d4edda; color: #155724; padding: 4px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; }
+    .badge-partiel { background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; }
+    .badge-attente { background: #e2e3e5; color: #383d41; padding: 4px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; }
+    .badge-retard  { background: #f8d7da; color: #721c24; padding: 4px 10px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; }
+
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.active { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ HEADER ══ -->
+  <header class="top-header">
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <h4>Gestion des Notes</h4>
+    <div class="d-flex align-items-center gap-3">
+      <i class="fas fa-bell"></i>
+      <div class="d-flex align-items-center gap-2">
+        <div style="width:34px;height:34px;border-radius:50%;background:#e53935;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;">AD</div>
+        <span style="font-size:0.95rem;">Admin</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">Gestion des Notes</div>
+    <ul class="sidebar-menu">
+      <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+      <li><a href="ajouter-eleve.html"><i class="fas fa-user-plus"></i> Ajouter un élève</a></li>
+      <li><a href="liste-eleves.html"><i class="fas fa-users"></i> Liste des élèves</a></li>
+      <li><a href="liste-professeurs.html"><i class="fas fa-user-tie"></i> Liste des professeurs</a></li>
+      <li><a href="matieres.html"><i class="fas fa-book"></i> Matières</a></li>
+      <li><a href="factures.html" class="active"><i class="fas fa-file-invoice-dollar"></i> Factures</a></li>
+      <li><a href="annees-scolaires.html"><i class="fas fa-calendar-alt"></i> Années scolaires</a></li>
+      <li><a href="statistiques-globales.html"><i class="fas fa-chart-bar"></i> Statistiques globales</a></li>
+      <li><a href="parametres.html"><i class="fas fa-cog"></i> Paramètres</a></li>
+    </ul>
+  </aside>
+
+  <!-- ══ CONTENU ══ -->
+  <main class="main-content">
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 style="font-size:1.8rem;font-weight:700;">Gestion des Factures</h2>
+      <button class="btn btn-success px-4" style="font-size:1rem;" data-bs-toggle="modal" data-bs-target="#modalAjouterFacture">
+        <i class="fas fa-plus me-2"></i> Nouvelle facture
+      </button>
+    </div>
+    <p class="text-muted mb-4" id="sousTitre">Chargement...</p>
+
+    <!-- Flash -->
+    <div id="flashBox" class="alert d-none mb-3"></div>
+
+    <!-- Statistiques -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="stat-box" style="background:linear-gradient(135deg,#1a73e8,#1558b0);">
+          <div class="stat-icon"><i class="fas fa-file-invoice"></i></div>
+          <div><div class="stat-num" id="statTotal">0</div><div class="stat-label">Total factures</div></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-box" style="background:linear-gradient(135deg,#28a745,#1e7e34);">
+          <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+          <div><div class="stat-num" id="statPaye">0</div><div class="stat-label">Total encaissé (GNF)</div></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-box" style="background:linear-gradient(135deg,#fd7e14,#c96a0a);">
+          <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+          <div><div class="stat-num" id="statRestant">0</div><div class="stat-label">Reste à payer (GNF)</div></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-box" style="background:linear-gradient(135deg,#dc3545,#a71d2a);">
+          <div class="stat-icon"><i class="fas fa-exclamation-circle"></i></div>
+          <div><div class="stat-num" id="statRetard">0</div><div class="stat-label">En retard</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="row g-2 mb-3">
+      <div class="col-md-4">
+        <input type="text" class="form-control" id="rechercheFacture" placeholder="🔍 Rechercher par nom d'élève...">
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" id="filtreStatut">
+          <option value="">Tous les statuts</option>
+          <option value="Payé">Payé</option>
+          <option value="Partiel">Partiel</option>
+          <option value="En attente">En attente</option>
+          <option value="En retard">En retard</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" id="filtreAnnee">
+          <option value="">Toutes les années</option>
+          <option value="2025-2026">2025-2026</option>
+          <option value="2024-2025">2024-2025</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <span>Résultats</span>
+        <span id="compteurFactures" style="font-size:0.9rem;">Chargement...</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Élève</th>
+              <th>Classe</th>
+              <th>Année</th>
+              <th>Montant total</th>
+              <th>Payé</th>
+              <th>Reste</th>
+              <th>Échéance</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="facturesBody">
+            <tr>
+              <td colspan="10" class="text-center py-5 text-muted">
+                <div class="spinner-border text-primary mb-2"></div>
+                <p>Chargement des factures...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ══ MODAL NOUVELLE FACTURE ══ -->
+  <div class="modal fade" id="modalAjouterFacture" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header" style="background:#1a73e8;color:white;">
+          <h5 class="modal-title fw-bold"><i class="fas fa-file-invoice me-2"></i>Nouvelle Facture</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="formAjouterFacture">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Élève *</label>
+                <select class="form-select" id="selectEleve" required>
+                  <option value="">Choisir un élève</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Année scolaire *</label>
+                <select class="form-select" id="anneeScolaire">
+                  <option value="2025-2026">2025-2026</option>
+                  <option value="2024-2025">2024-2025</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Montant total (GNF) *</label>
+                <input type="number" class="form-control" id="montantTotal" placeholder="Ex : 500000" min="1" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Montant déjà payé (GNF)</label>
+                <input type="number" class="form-control" id="montantPaye" placeholder="0" value="0" min="0">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Date d'échéance</label>
+                <input type="date" class="form-control" id="dateEcheance">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Statut</label>
+                <select class="form-select" id="statutFacture">
+                  <option value="En attente">En attente</option>
+                  <option value="Partiel">Partiel</option>
+                  <option value="Payé">Payé</option>
+                  <option value="En retard">En retard</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-bold">Description (optionnel)</label>
+                <textarea class="form-control" id="descriptionFacture" rows="2" placeholder="Ex : Frais de scolarité 1er trimestre 2025-2026"></textarea>
+              </div>
+            </div>
+            <div class="mt-4 d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-success px-5" id="btnSauvegarderFacture">
+                <i class="fas fa-save me-2"></i> Enregistrer
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL PAIEMENT ══ -->
+  <div class="modal fade" id="modalPaiement" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header" style="background:#28a745;color:white;">
+          <h5 class="modal-title fw-bold"><i class="fas fa-money-bill-wave me-2"></i>Enregistrer un paiement</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="alert alert-info" id="infoPaiement"></div>
+          <label class="form-label fw-bold">Montant à payer (GNF) *</label>
+          <input type="number" class="form-control form-control-lg" id="montantPaiement" placeholder="Ex : 100000" min="1">
+          <div class="mt-4 d-flex justify-content-end gap-2">
+            <button class="btn btn-secondary px-4" data-bs-dismiss="modal">Annuler</button>
+            <button class="btn btn-success px-5" id="btnConfirmerPaiement">
+              <i class="fas fa-check me-2"></i> Confirmer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL VOIR ══ -->
+  <div class="modal fade" id="modalVoirFacture" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header" style="background:#1a73e8;color:white;">
+          <h5 class="modal-title fw-bold"><i class="fas fa-file-invoice me-2"></i>Détails de la facture</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0" id="voirFactureBody"></div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+          <button class="btn btn-primary" id="btnImprimerFacture">
+            <i class="fas fa-print me-2"></i> Imprimer / PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL SUPPRIMER ══ -->
+  <div class="modal fade" id="modalSupprimer" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-trash me-2"></i>Confirmer la suppression</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p>Voulez-vous vraiment supprimer la facture de <strong id="nomFactureSupprimer"></strong> ?</p>
+          <p class="text-danger small mb-0">Cette action est irréversible.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button class="btn btn-danger" id="btnConfirmerSuppression">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API = 'http://localhost:3000';
+    let toutesLesFactures = [];
+    let idFactureSelectionnee = null;
+
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('active');
+    });
+
+    function formatMontant(v) {
+      return Number(v || 0).toLocaleString('fr-FR') + ' GNF';
+    }
+    function formatDate(d) {
+      if (!d) return '—';
+      return new Date(d).toLocaleDateString('fr-FR');
+    }
+    function badgeStatut(s) {
+      const map = { 'Payé': 'paye', 'Partiel': 'partiel', 'En attente': 'attente', 'En retard': 'retard' };
+      return `<span class="badge-${map[s] || 'attente'}">${s || 'En attente'}</span>`;
+    }
+
+    async function chargerEleves() {
+      try {
+        const res = await fetch(`${API}/api/eleves`);
+        const data = await res.json();
+        const sel = document.getElementById('selectEleve');
+        sel.innerHTML = '<option value="">Choisir un élève</option>';
+        (data.eleves || []).forEach(e => {
+          sel.innerHTML += `<option value="${e.id_eleve}">${e.prenom} ${e.nom} — ${e.classe || '?'}</option>`;
+        });
+      } catch(err) { console.error(err); }
+    }
+
+    async function chargerFactures() {
+      const tbody = document.getElementById('facturesBody');
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-5 text-muted">
+        <div class="spinner-border text-primary mb-2"></div><p>Chargement...</p>
+      </td></tr>`;
+      try {
+        const res = await fetch(`${API}/api/factures`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+        toutesLesFactures = data.factures || [];
+        mettreAJourStats();
+        afficherFactures(toutesLesFactures);
+        document.getElementById('sousTitre').textContent = `${toutesLesFactures.length} facture(s) enregistrée(s)`;
+      } catch(err) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center text-danger py-5">
+          <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+          <p>Impossible de charger les factures.<br><small>${err.message}</small></p>
+        </td></tr>`;
+        document.getElementById('sousTitre').textContent = 'Erreur de chargement';
+      }
+    }
+
+    function mettreAJourStats() {
+      const totalPaye    = toutesLesFactures.reduce((s,f) => s + Number(f.montant_paye||0), 0);
+      const totalRestant = toutesLesFactures.reduce((s,f) => s + (Number(f.montant_total) - Number(f.montant_paye||0)), 0);
+      const enRetard     = toutesLesFactures.filter(f => f.statut === 'En retard').length;
+      document.getElementById('statTotal').textContent   = toutesLesFactures.length;
+      document.getElementById('statPaye').textContent    = Number(totalPaye).toLocaleString('fr-FR');
+      document.getElementById('statRestant').textContent = Number(totalRestant).toLocaleString('fr-FR');
+      document.getElementById('statRetard').textContent  = enRetard;
+    }
+
+    function afficherFactures(liste) {
+      const tbody = document.getElementById('facturesBody');
+      document.getElementById('compteurFactures').textContent = `${liste.length} résultat(s)`;
+      if (!liste.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center py-5 text-muted">
+          <i class="fas fa-inbox fa-2x mb-2"></i><p>Aucune facture trouvée</p>
+        </td></tr>`;
+        return;
+      }
+      tbody.innerHTML = '';
+      liste.forEach((f, i) => {
+        const reste = Number(f.montant_total) - Number(f.montant_paye || 0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${String(i+1).padStart(3,'0')}</td>
+          <td><strong>${f.prenom||''} ${f.nom||''}</strong></td>
+          <td>${f.classe || '—'}</td>
+          <td>${f.annee_scolaire}</td>
+          <td>${formatMontant(f.montant_total)}</td>
+          <td style="color:#28a745;font-weight:600;">${formatMontant(f.montant_paye||0)}</td>
+          <td style="color:#dc3545;font-weight:600;">${formatMontant(reste)}</td>
+          <td>${formatDate(f.date_echeance)}</td>
+          <td>${badgeStatut(f.statut)}</td>
+          <td>
+            <button class="btn-action btn-voir me-1" title="Voir" onclick="voirFacture(${f.id_facture})">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-action btn-payer me-1" title="Payer" onclick="ouvrirPaiement(${f.id_facture})" ${f.statut==='Payé'?'disabled style="opacity:0.4;"':''}>
+              <i class="fas fa-money-bill-wave"></i>
+            </button>
+            <button class="btn-action btn-suppr" title="Supprimer" onclick="confirmerSuppression(${f.id_facture},'${f.prenom} ${f.nom}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function appliquerFiltres() {
+      const rech   = document.getElementById('rechercheFacture').value.toLowerCase();
+      const statut = document.getElementById('filtreStatut').value;
+      const annee  = document.getElementById('filtreAnnee').value;
+      const res = toutesLesFactures.filter(f => {
+        const nom = `${f.prenom} ${f.nom}`.toLowerCase();
+        return (!rech || nom.includes(rech)) && (!statut || f.statut === statut) && (!annee || f.annee_scolaire === annee);
+      });
+      afficherFactures(res);
+    }
+    document.getElementById('rechercheFacture').addEventListener('input', appliquerFiltres);
+    document.getElementById('filtreStatut').addEventListener('change', appliquerFiltres);
+    document.getElementById('filtreAnnee').addEventListener('change', appliquerFiltres);
+
+    function voirFacture(id) {
+      const f = toutesLesFactures.find(f => f.id_facture === id);
+      if (!f) return;
+      idFactureSelectionnee = id;
+      const reste = Number(f.montant_total) - Number(f.montant_paye||0);
+      document.getElementById('voirFactureBody').innerHTML = `
+        <div id="contenuPDF" style="padding:24px;">
+          <div class="text-center mb-4">
+            <h4 style="color:#1a73e8;font-weight:700;">TONIDOLA TECH</h4>
+            <p class="text-muted small">Conakry, République de Guinée</p>
+            <hr>
+            <h5 class="fw-bold">FACTURE N° #${String(f.id_facture).padStart(4,'0')}</h5>
+          </div>
+          <div class="row mb-3">
+            <div class="col-6">
+              <p><strong>Élève :</strong> ${f.prenom} ${f.nom}</p>
+              <p><strong>Classe :</strong> ${f.classe||'—'}</p>
+              <p><strong>Matricule :</strong> ${f.matricule||'—'}</p>
+            </div>
+            <div class="col-6 text-end">
+              <p><strong>Date d'émission :</strong> ${formatDate(f.date_emission)}</p>
+              <p><strong>Date d'échéance :</strong> ${formatDate(f.date_echeance)}</p>
+              <p><strong>Année scolaire :</strong> ${f.annee_scolaire}</p>
+            </div>
+          </div>
+          <table class="table table-bordered">
+            <thead style="background:#1a73e8;color:white;">
+              <tr><th>Description</th><th class="text-end">Montant</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${f.description || 'Frais de scolarité ' + f.annee_scolaire}</td>
+                <td class="text-end">${formatMontant(f.montant_total)}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr><td class="text-end fw-bold">Total</td><td class="text-end fw-bold">${formatMontant(f.montant_total)}</td></tr>
+              <tr><td class="text-end text-success">Montant payé</td><td class="text-end text-success">${formatMontant(f.montant_paye||0)}</td></tr>
+              <tr><td class="text-end text-danger fw-bold">Reste à payer</td><td class="text-end text-danger fw-bold">${formatMontant(reste)}</td></tr>
+            </tfoot>
+          </table>
+          <div class="text-center mt-3">${badgeStatut(f.statut)}</div>
+        </div>
+      `;
+      new bootstrap.Modal(document.getElementById('modalVoirFacture')).show();
+    }
+
+    document.getElementById('btnImprimerFacture').addEventListener('click', () => {
+      const contenu = document.getElementById('contenuPDF').innerHTML;
+      const win = window.open('', '_blank');
+      win.document.write(`<!DOCTYPE html><html><head>
+        <title>Facture</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <style>body{padding:30px;}@media print{body{padding:0;}}</style>
+        </head><body>${contenu}
+        <script>window.onload=()=>{window.print();window.close();}<\/script>
+        </body></html>`);
+      win.document.close();
+    });
+
+    function ouvrirPaiement(id) {
+      const f = toutesLesFactures.find(f => f.id_facture === id);
+      if (!f) return;
+      idFactureSelectionnee = id;
+      const reste = Number(f.montant_total) - Number(f.montant_paye||0);
+      document.getElementById('infoPaiement').innerHTML =
+        `<strong>${f.prenom} ${f.nom}</strong><br>Reste à payer : <strong class="text-danger">${formatMontant(reste)}</strong>`;
+      document.getElementById('montantPaiement').value = '';
+      new bootstrap.Modal(document.getElementById('modalPaiement')).show();
+    }
+
+    document.getElementById('btnConfirmerPaiement').addEventListener('click', async () => {
+      const montant = Number(document.getElementById('montantPaiement').value);
+      if (!montant || montant <= 0) { alert('Entrez un montant valide.'); return; }
+      try {
+        const res = await fetch(`${API}/api/factures/${idFactureSelectionnee}/paiement`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ montant_paiement: montant })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur');
+        bootstrap.Modal.getInstance(document.getElementById('modalPaiement')).hide();
+        afficherFlash('Paiement enregistré avec succès !', 'success');
+        chargerFactures();
+      } catch(err) { afficherFlash('Erreur : ' + err.message, 'danger'); }
+    });
+
+    function confirmerSuppression(id, nom) {
+      idFactureSelectionnee = id;
+      document.getElementById('nomFactureSupprimer').textContent = nom;
+      new bootstrap.Modal(document.getElementById('modalSupprimer')).show();
+    }
+
+    document.getElementById('btnConfirmerSuppression').addEventListener('click', async () => {
+      try {
+        const res = await fetch(`${API}/api/factures/${idFactureSelectionnee}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur');
+        bootstrap.Modal.getInstance(document.getElementById('modalSupprimer')).hide();
+        afficherFlash('Facture supprimée avec succès.', 'success');
+        chargerFactures();
+      } catch(err) { afficherFlash('Erreur : ' + err.message, 'danger'); }
+    });
+
+    document.getElementById('formAjouterFacture').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSauvegarderFacture');
+      const idEleve = document.getElementById('selectEleve').value;
+      const montant = document.getElementById('montantTotal').value;
+      if (!idEleve || !montant) { afficherFlash('Veuillez remplir tous les champs obligatoires.', 'warning'); return; }
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Enregistrement...';
+      try {
+        const res = await fetch(`${API}/api/factures`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_eleve: idEleve,
+            annee_scolaire: document.getElementById('anneeScolaire').value,
+            montant_total: montant,
+            montant_paye: document.getElementById('montantPaye').value || 0,
+            date_echeance: document.getElementById('dateEcheance').value || null,
+            statut: document.getElementById('statutFacture').value,
+            description: document.getElementById('descriptionFacture').value || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur serveur');
+        bootstrap.Modal.getInstance(document.getElementById('modalAjouterFacture')).hide();
+        document.getElementById('formAjouterFacture').reset();
+        afficherFlash('Facture créée avec succès !', 'success');
+        chargerFactures();
+      } catch(err) {
+        afficherFlash('Erreur : ' + err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save me-2"></i>Enregistrer';
+      }
+    });
+
+    function afficherFlash(msg, type) {
+      const box = document.getElementById('flashBox');
+      box.className = `alert alert-${type}`;
+      box.innerHTML = (type==='success'?'✅ ':type==='warning'?'⚠️ ':'❌ ') + msg;
+      box.classList.remove('d-none');
+      setTimeout(() => box.classList.add('d-none'), 5000);
+    }
+
+    chargerEleves();
+    chargerFactures();
+  </script>
+</body>
+</html>

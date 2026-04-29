@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Liste des Élèves - Gestion des Notes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    body {
+      background: url('https://images.unsplash.com/photo-1580582932707-520aed4e9987?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      color: #333;
+      font-family: system-ui, sans-serif;
+    }
+    .card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .card-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      font-weight: 600;
+    }
+    .table th {
+      background: #e9ecef;
+      font-weight: 600;
+    }
+    .is-invalid { border-color: #dc3545 !important; }
+    .invalid-feedback-custom {
+      color: #dc3545;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+      display: none;
+    }
+    .is-invalid ~ .invalid-feedback-custom { display: block; }
+    #btnEnregistrerModal:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+
+    <h2 class="mb-4">Liste des Élèves</h2>
+    <p class="lead text-muted mb-4" id="totalEleves">Chargement...</p>
+
+    <div class="d-flex justify-content-end mb-3">
+      <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalAjouterEleve">
+        <i class="fas fa-plus me-2"></i> Ajouter un élève
+      </button>
+    </div>
+
+    <!-- Modal Ajout Élève -->
+    <div class="modal fade" id="modalAjouterEleve" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTitle">Ajouter un nouvel élève</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <form id="ajoutEleveForm" novalidate>
+              <div class="row g-4">
+                <div class="col-md-4 text-center">
+                  <label class="form-label d-block">Photo (optionnel)</label>
+                  <img id="photoPreview" class="photo-preview" src="https://ui-avatars.com/api/?name=Nouvel+Élève&background=198754&color=fff&size=180" alt="Aperçu">
+                  <input type="file" class="form-control mt-3" id="photo" accept="image/*">
+                  <div class="form-text text-muted mt-2">JPG/PNG – max 2 Mo</div>
+                </div>
+
+                <div class="col-md-8">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label for="matricule" class="form-label">Matricule *</label>
+                      <input type="text" class="form-control" id="matricule" placeholder="Ex : 2026-001" required>
+                      <div class="invalid-feedback-custom" id="errMatricule">Format : 2026-001</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label for="nom" class="form-label">Nom *</label>
+                      <input type="text" class="form-control" id="nom" placeholder="Ex : Camara" required>
+                      <div class="invalid-feedback-custom" id="errNom">Au moins 2 lettres</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label for="prenom" class="form-label">Prénom *</label>
+                      <input type="text" class="form-control" id="prenom" placeholder="Ex : Aïssatou" required>
+                      <div class="invalid-feedback-custom" id="errPrenom">Au moins 2 lettres</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label for="dateNaissance" class="form-label">Date de naissance *</label>
+                      <input type="date" class="form-control" id="dateNaissance" required>
+                      <div class="invalid-feedback-custom" id="errDateNaissance">Âge entre 6 et 25 ans</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label">Sexe *</label>
+                      <div class="d-flex gap-4 mt-2">
+                        <div class="form-check">
+                          <input class="form-check-input" type="radio" name="sexe" id="masculin" value="M">
+                          <label class="form-check-label" for="masculin">Masculin</label>
+                        </div>
+                        <div class="form-check">
+                          <input class="form-check-input" type="radio" name="sexe" id="feminin" value="F">
+                          <label class="form-check-label" for="feminin">Féminin</label>
+                        </div>
+                      </div>
+                      <div class="invalid-feedback-custom" id="errSexe">Obligatoire</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label for="classe" class="form-label">Classe actuelle *</label>
+                      <select class="form-select" id="classe" required>
+                        <option value="">Choisir</option>
+                        <option value="6A">6ème A</option>
+                        <option value="6B">6ème B</option>
+                        <option value="5B">5ème B</option>
+                        <option value="TS1">Terminale S1</option>
+                      </select>
+                      <div class="invalid-feedback-custom" id="errClasse">Obligatoire</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 text-center">
+                <button type="submit" class="btn btn-success btn-lg px-5" id="btnEnregistrerModal" disabled>
+                  <i class="fas fa-save me-2"></i> Enregistrer l’élève
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau des élèves -->
+    <div class="card mt-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Résultats</span>
+        <span id="totalEleves">Chargement...</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Nom & Prénom</th>
+                <th>Classe</th>
+                <th>Sexe</th>
+                <th>Date naissance</th>
+                <th>Moyenne</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="listeElevesBody">
+              <tr><td colspan="7" class="text-center">Chargement des élèves...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../sidebar.js"></script>
+
+  <script>
+    const API = 'http://localhost:3000';
+    let tousLesEleves = [];
+
+    async function chargerEleves() {
+      const tbody = document.getElementById('listeElevesBody');
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chargement...</td></tr>';
+
+      try {
+        const res = await fetch(`${API}/api/eleves`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Erreur inconnue');
+        tousLesEleves = data.eleves || [];
+        localStorage.setItem('eleves', JSON.stringify(tousLesEleves));
+      } catch (err) {
+        console.error('Erreur fetch, fallback localStorage:', err);
+        tousLesEleves = JSON.parse(localStorage.getItem('eleves')) || [];
+      }
+      afficherEleves(tousLesEleves);
+      document.getElementById('totalEleves').textContent = `${tousLesEleves.length} élèves inscrits`;
+    }
+
+    function afficherEleves(eleves) {
+      const tbody = document.getElementById('listeElevesBody');
+      tbody.innerHTML = '';
+      if (eleves.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center">Aucun élève trouvé</td></tr>';
+        return;
+      }
+      eleves.forEach((eleve, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${String(index + 1).padStart(3, '0')}</td>
+          <td>${eleve.prenom || ''} ${eleve.nom || ''}</td>
+          <td>${eleve.classe || '—'}</td>
+          <td>${eleve.sexe || '—'}</td>
+          <td>${eleve.date_naissance || eleve.dateNaissance || '—'}</td>
+          <td><span class="text-muted">—</span></td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary me-1" title="Voir"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-sm btn-outline-warning me-1" title="Modifier"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="supprimerEleve('${eleve._id || eleve.matricule}')"><i class="fas fa-trash"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function supprimerEleve(id) {
+      if (!confirm('Voulez-vous vraiment supprimer cet élève ?')) return;
+      try {
+        await fetch(`${API}/api/eleves/${id}`, { method: 'DELETE' });
+        chargerEleves();
+      } catch (err) {
+        let eleves = JSON.parse(localStorage.getItem('eleves')) || [];
+        eleves = eleves.filter(e => (e._id || e.matricule) !== id);
+        localStorage.setItem('eleves', JSON.stringify(eleves));
+        chargerEleves();
+      }
+    }
+
+    // Validation formulaire modal
+    const form = document.getElementById('ajoutEleveForm');
+    const btn = document.getElementById('btnEnregistrerModal');
+
+    function validerFormulaire() {
+      let ok = true;
+      if (!/^\d{4}-\d{3}$/.test(document.getElementById('matricule').value.trim())) ok = false;
+      if (document.getElementById('nom').value.trim().length < 2) ok = false;
+      if (document.getElementById('prenom').value.trim().length < 2) ok = false;
+      const dn = document.getElementById('dateNaissance');
+      const age = dn.value ? (new Date().getFullYear() - new Date(dn.value).getFullYear()) : 0;
+      if (!dn.value || age < 6 || age > 25) ok = false;
+      const sexeOK = document.getElementById('masculin').checked || document.getElementById('feminin').checked;
+      if (!sexeOK) ok = false;
+      if (!document.getElementById('classe').value) ok = false;
+      btn.disabled = !ok;
+    }
+
+    form.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('input', validerFormulaire);
+      el.addEventListener('change', validerFormulaire);
+    });
+    validerFormulaire();
+
+    // Soumission formulaire modal
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      validerFormulaire();
+      if (btn.disabled) return alert("Vérifiez les champs en rouge.");
+
+      const data = {
+        matricule: document.getElementById('matricule').value.trim(),
+        nom: document.getElementById('nom').value.trim(),
+        prenom: document.getElementById('prenom').value.trim(),
+        dateNaissance: document.getElementById('dateNaissance').value,
+        sexe: document.querySelector('input[name="sexe"]:checked')?.value || '',
+        classe: document.getElementById('classe').value
+      };
+
+      try {
+        const res = await fetch(`${API}/api/eleves`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Erreur');
+        alert("Élève ajouté avec succès !");
+        bootstrap.Modal.getInstance(document.getElementById('modalAjouterEleve')).hide();
+        form.reset();
+        chargerEleves();
+      } catch (err) {
+        // Fallback localStorage
+        let eleves = JSON.parse(localStorage.getItem('eleves')) || [];
+        data._id = 'eleve_' + Date.now();
+        eleves.push(data);
+        localStorage.setItem('eleves', JSON.stringify(eleves));
+        alert("Élève ajouté (mode local) !");
+        bootstrap.Modal.getInstance(document.getElementById('modalAjouterEleve')).hide();
+        form.reset();
+        chargerEleves();
+      }
+    });
+
+    chargerEleves();
+  </script>
+</body>
+</html>

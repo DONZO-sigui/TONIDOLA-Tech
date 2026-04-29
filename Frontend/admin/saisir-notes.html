@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Saisir des Notes - Gestion des Notes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    body {
+      background: url('https://images.unsplash.com/photo-1580582932707-520aed4e9987?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      color: #333;
+      font-family: system-ui, sans-serif;
+    }
+
+    .top-header {
+      background: #007bff;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .menu-toggle {
+      font-size: 1.6rem;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: white;
+    }
+
+    .sidebar {
+      width: 280px;
+      height: calc(100vh - 58px);
+      position: fixed;
+      top: 58px;
+      left: 0;
+      background: #212529;
+      color: white;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    .sidebar-header {
+      background: #dc3545;
+      padding: 1.2rem;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 0.5rem 0;
+      margin: 0;
+    }
+
+    .sidebar-menu li a {
+      display: flex;
+      align-items: center;
+      color: #dee2e6;
+      padding: 0.85rem 1.5rem;
+      text-decoration: none;
+      font-size: 1.05rem;
+    }
+
+    .sidebar-menu li a:hover,
+    .sidebar-menu li a.active {
+      background: #495057;
+      border-left: 4px solid #dc3545;
+    }
+
+    .sidebar-menu i {
+      width: 24px;
+      margin-right: 12px;
+      font-size: 1.1rem;
+    }
+
+    .main-content {
+      margin-left: 280px;
+      margin-top: 58px;
+      padding: 1.5rem 2rem;
+    }
+
+    .card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .card-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      font-weight: 600;
+    }
+
+    .is-invalid {
+      border-color: #dc3545 !important;
+    }
+
+    .alert {
+      margin-top: 1rem;
+    }
+
+    .note-input {
+      width: 80px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="top-header">
+    <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+    <h4 class="mb-0">Gestion des Notes</h4>
+    <div class="d-flex align-items-center gap-3">
+      <i class="fas fa-bell text-white"></i>
+      <div class="d-flex align-items-center gap-2">
+        <img src="https://ui-avatars.com/api/?name=Prof&background=0d6efd&color=fff" alt="Avatar" class="rounded-circle" width="36">
+        <span class="text-white fw-medium">Professeur</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar (adaptée pour professeur) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">Espace Professeur</div>
+    <ul class="sidebar-menu">
+      <li><a href="dashboard-prof.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+      <li><a href="#" class="active"><i class="fas fa-pen"></i> Saisir des notes</a></li>
+      <li><a href="mes-classes.html"><i class="fas fa-users-rectangle"></i> Mes classes</a></li>
+      <li><a href="bulletins.html"><i class="fas fa-file-alt"></i> Bulletins</a></li>
+      <li><a href="absences.html"><i class="fas fa-user-times"></i> Absences</a></li>
+      <li><a href="logout.html"><i class="fas fa-sign-out-alt"></i> Déconnexion</a></li>
+    </ul>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+
+    <h2 class="mb-4">Saisir des notes</h2>
+
+    <div class="card mb-4">
+      <div class="card-header">Sélection de la classe et trimestre</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Classe</label>
+            <select class="form-select" id="classeSelect" required>
+              <option value="">Choisir une classe</option>
+              <!-- Les classes seront chargées dynamiquement -->
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Trimestre</label>
+            <select class="form-select" id="trimestreSelect" required>
+              <option value="">Choisir</option>
+              <option value="1">1er trimestre</option>
+              <option value="2">2e trimestre</option>
+              <option value="3">3e trimestre</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des élèves et saisie notes -->
+    <div class="card">
+      <div class="card-header">Notes des élèves</div>
+      <div class="card-body">
+        <div id="elevesContainer">
+          <p class="text-center text-muted">Sélectionnez une classe pour voir les élèves</p>
+        </div>
+
+        <div class="mt-4 text-center">
+          <button class="btn btn-primary btn-lg px-5" id="btnEnregistrerNotes" disabled>
+            <i class="fas fa-save me-2"></i> Enregistrer toutes les notes
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alertes -->
+    <div id="alertContainer" class="mt-4"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Hamburger
+    document.getElementById('menuToggle')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('active');
+    });
+
+    const classeSelect = document.getElementById('classeSelect');
+    const trimestreSelect = document.getElementById('trimestreSelect');
+    const elevesContainer = document.getElementById('elevesContainer');
+    const btnEnregistrer = document.getElementById('btnEnregistrerNotes');
+    const alertContainer = document.getElementById('alertContainer');
+
+    let eleves = []; // Stocke les élèves chargés
+
+    // Charger les classes du professeur
+    async function chargerClasses() {
+      try {
+        const res = await fetch('http://localhost:3000/api/prof/classes'); // À créer dans backend
+        if (!res.ok) throw new Error('Erreur chargement classes');
+
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        classeSelect.innerHTML = '<option value="">Choisir une classe</option>';
+        data.classes.forEach(classe => {
+          const opt = document.createElement('option');
+          opt.value = classe.id_classe;
+          opt.textContent = classe.nom;
+          classeSelect.appendChild(opt);
+        });
+      } catch (err) {
+        console.error(err);
+        classeSelect.innerHTML = '<option>Erreur chargement classes</option>';
+      }
+    }
+
+    // Charger les élèves de la classe sélectionnée
+    async function chargerEleves() {
+      const classeId = classeSelect.value;
+      if (!classeId) {
+        elevesContainer.innerHTML = '<p class="text-center text-muted">Sélectionnez une classe</p>';
+        btnEnregistrer.disabled = true;
+        return;
+      }
+
+      elevesContainer.innerHTML = '<p class="text-center">Chargement des élèves...</p>';
+
+      try {
+        const res = await fetch(`http://localhost:3000/api/classes/${classeId}/eleves`);
+        if (!res.ok) throw new Error('Erreur');
+
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        eleves = data.eleves;
+        afficherFormulaireNotes();
+        btnEnregistrer.disabled = false;
+      } catch (err) {
+        elevesContainer.innerHTML = `<p class="text-danger text-center">Erreur : ${err.message}</p>`;
+        btnEnregistrer.disabled = true;
+      }
+    }
+
+    // Afficher le formulaire de saisie des notes
+    function afficherFormulaireNotes() {
+      elevesContainer.innerHTML = '';
+
+      if (eleves.length === 0) {
+        elevesContainer.innerHTML = '<p class="text-center text-muted">Aucun élève dans cette classe</p>';
+        return;
+      }
+
+      const trimestre = trimestreSelect.value;
+      if (!trimestre) {
+        elevesContainer.innerHTML = '<p class="text-center text-muted">Sélectionnez un trimestre</p>';
+        return;
+      }
+
+      const table = document.createElement('table');
+      table.className = 'table table-bordered';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Élève</th>
+            <th>Note (/20)</th>
+            <th>Appréciation</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+
+      const tbody = table.querySelector('tbody');
+      eleves.forEach(eleve => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${eleve.prenom} ${eleve.nom}</td>
+          <td>
+            <input type="number" class="form-control note-input" min="0" max="20" step="0.25" data-eleve-id="${eleve.id_eleve}" placeholder="Note">
+          </td>
+          <td>
+            <input type="text" class="form-control" placeholder="Appréciation" data-eleve-id="${eleve.id_eleve}">
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      elevesContainer.appendChild(table);
+    }
+
+    // Validation en temps réel
+    function validerNotes() {
+      const notes = document.querySelectorAll('.note-input');
+      let valide = true;
+
+      notes.forEach(input => {
+        const valeur = parseFloat(input.value);
+        if (input.value !== '' && (isNaN(valeur) || valeur < 0 || valeur > 20)) {
+          input.classList.add('is-invalid');
+          valide = false;
+        } else {
+          input.classList.remove('is-invalid');
+        }
+      });
+
+      btnEnregistrer.disabled = !valide;
+    }
+
+    // Enregistrer les notes
+    async function enregistrerNotes() {
+      btnEnregistrer.disabled = true;
+      alertContainer.innerHTML = '';
+
+      const trimestre = trimestreSelect.value;
+      const notesData = [];
+
+      document.querySelectorAll('.note-input').forEach(input => {
+        const note = parseFloat(input.value) || null;
+        const appreciation = input.parentElement.nextElementSibling.querySelector('input').value.trim() || null;
+        if (note !== null || appreciation) {
+          notesData.push({
+            id_eleve: input.dataset.eleveId,
+            trimestre,
+            note,
+            appreciation
+          });
+        }
+      });
+
+      if (notesData.length === 0) {
+        alertContainer.innerHTML = '<div class="alert alert-warning">Aucune note saisie</div>';
+        btnEnregistrer.disabled = false;
+        return;
+      }
+
+      try {
+        const res = await fetch('http://localhost:3000/api/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes: notesData })
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) throw new Error(result.message || 'Erreur');
+
+        alertContainer.innerHTML = '<div class="alert alert-success">Notes enregistrées avec succès !</div>';
+
+      } catch (err) {
+        alertContainer.innerHTML = `<div class="alert alert-danger">Erreur : ${err.message}</div>`;
+      } finally {
+        btnEnregistrer.disabled = false;
+      }
+    }
+
+    // Événements
+    classeSelect.addEventListener('change', chargerEleves);
+    trimestreSelect.addEventListener('change', afficherFormulaireNotes);
+    document.addEventListener('input', validerNotes);
+    btnEnregistrer.addEventListener('click', enregistrerNotes);
+
+    // Charger les classes au démarrage
+    chargerClasses();
+  </script>
+</body>
+</html>

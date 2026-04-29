@@ -1,0 +1,25 @@
+{
+  "name": "gest-notes",
+  "version": "1.0.0",
+  "description": "Application de gestion des notes avec une interface utilisateur conviviale.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "live-server src",
+    "build": "echo 'Build process not defined yet.'",
+    "test": "echo 'No tests defined.'"
+  },
+  "keywords": [
+    "gestion",
+    "notes",
+    "application",
+    "frontend"
+  ],
+  "author": "Votre Nom",
+  "license": "MIT",
+  "dependencies": {
+    "bootstrap": "^5.3.3"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.1"
+  }
+}

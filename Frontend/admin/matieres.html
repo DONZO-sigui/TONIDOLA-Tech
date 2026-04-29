@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Matières & Coefficients - Gestion des Notes</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f4f6f9;
+      min-height: 100vh;
+      font-family: system-ui, sans-serif;
+      color: #333;
+    }
+    .table-card { border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .table-card-header {
+      background: #1a73e8; color: white;
+      padding: 0.75rem 1.2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 600;
+    }
+    .table thead tr th {
+      background: #f0f2f5; font-weight: 600;
+      font-size: 0.9rem; color: #444;
+      padding: 0.75rem 1rem;
+      border-bottom: 2px solid #dee2e6;
+    }
+    .table tbody tr td { padding: 0.7rem 1rem; vertical-align: middle; font-size: 0.95rem; }
+    .table tbody tr:hover { background: #f8f9ff; }
+    .btn-action {
+      width: 34px; height: 34px;
+      border-radius: 6px; border: 2px solid;
+      background: transparent;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s; font-size: 0.85rem;
+    }
+    .btn-voir  { border-color: #1a73e8; color: #1a73e8; }
+    .btn-edit  { border-color: #fd7e14; color: #fd7e14; }
+    .btn-suppr { border-color: #dc3545; color: #dc3545; }
+    .btn-voir:hover  { background: #1a73e8; color: white; }
+    .btn-edit:hover  { background: #fd7e14; color: white; }
+    .btn-suppr:hover { background: #dc3545; color: white; }
+    .coef-badge {
+      display: inline-block; width: 32px; height: 32px;
+      border-radius: 50%; background: #1a73e8; color: white;
+      text-align: center; line-height: 32px; font-weight: 700; font-size: 0.9rem;
+    }
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.active { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONTENU -->
+  <main class="main-content">
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 style="font-size:1.8rem;font-weight:700;">Matières & Coefficients</h2>
+      <button class="btn btn-success px-4" style="font-size:1rem;" data-bs-toggle="modal" data-bs-target="#modalAjouterMatiere">
+        <i class="fas fa-plus me-2"></i> Ajouter une matière
+      </button>
+    </div>
+    <p class="text-muted mb-4" id="sousTitre">Chargement...</p>
+
+    <!-- Flash -->
+    <div id="flashBox" class="alert d-none mb-3"></div>
+
+    <!-- Filtres -->
+    <div class="row g-2 mb-3">
+      <div class="col-md-2">
+        <select class="form-select" id="filtreCoef">
+          <option value="">Tous coeff.</option>
+          <option value="1">Coeff. 1</option>
+          <option value="2">Coeff. 2</option>
+          <option value="3">Coeff. 3</option>
+          <option value="4">Coeff. 4</option>
+          <option value="5">Coeff. 5</option>
+          <option value="6">Coeff. 6</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <input type="text" class="form-control" id="rechercheMatiere" placeholder="🔍 Rechercher par nom de matière...">
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <span>Résultats</span>
+        <span id="compteurMatieres" style="font-size:0.9rem;">Chargement...</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Code</th>
+              <th>Matière</th>
+              <th>Coefficient</th>
+              <th>Description</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="matieresBody">
+            <tr>
+              <td colspan="6" class="text-center py-5 text-muted">
+                <div class="spinner-border text-primary mb-2"></div>
+                <p>Chargement des matières...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ══ MODAL AJOUTER MATIÈRE ══ -->
+  <div class="modal fade" id="modalAjouterMatiere" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header" style="background:#1a73e8;color:white;">
+          <h5 class="modal-title fw-bold"><i class="fas fa-book me-2"></i>Nouvelle Matière</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="formAjouterMatiere">
+            <div class="row g-3">
+
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Code matière *</label>
+                <input type="text" class="form-control" id="codeMatiere" placeholder="Ex : MATH, SVT, PC" required>
+                <div class="invalid-feedback">Code obligatoire</div>
+              </div>
+
+              <div class="col-md-8">
+                <label class="form-label fw-bold">Nom complet *</label>
+                <input type="text" class="form-control" id="nomMatiere" placeholder="Ex : Mathématiques" required>
+                <div class="invalid-feedback">Nom obligatoire</div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Coefficient *</label>
+                <select class="form-select" id="coefficientMatiere" required>
+                  <option value="">Choisir</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                </select>
+                <div class="invalid-feedback">Sélection obligatoire</div>
+              </div>
+
+              <div class="col-md-8">
+                <label class="form-label fw-bold">Description / Programme (optionnel)</label>
+                <textarea class="form-control" id="descriptionMatiere" rows="3" placeholder="Décrivez brièvement le contenu du programme..."></textarea>
+              </div>
+
+            </div>
+            <div class="mt-4 d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-success px-5" id="btnSauvegarderMatiere">
+                <i class="fas fa-save me-2"></i> Enregistrer
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL MODIFIER MATIÈRE ══ -->
+  <div class="modal fade" id="modalModifierMatiere" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header" style="background:#fd7e14;color:white;">
+          <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i>Modifier la Matière</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="formModifierMatiere">
+            <input type="hidden" id="idMatiereModifier">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Code matière *</label>
+                <input type="text" class="form-control" id="codeMatiereModifier" required>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label fw-bold">Nom complet *</label>
+                <input type="text" class="form-control" id="nomMatiereModifier" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-bold">Coefficient *</label>
+                <select class="form-select" id="coefficientMatiereModifier" required>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                </select>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label fw-bold">Description (optionnel)</label>
+                <textarea class="form-control" id="descriptionMatiereModifier" rows="3"></textarea>
+              </div>
+            </div>
+            <div class="mt-4 d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-warning px-5" id="btnMettreAJour">
+                <i class="fas fa-save me-2"></i> Mettre à jour
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL VOIR MATIÈRE ══ -->
+  <div class="modal fade" id="modalVoirMatiere" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header" style="background:#1a73e8;color:white;">
+          <h5 class="modal-title fw-bold"><i class="fas fa-book me-2"></i>Détails de la matière</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4" id="voirMatiereBody"></div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL SUPPRIMER ══ -->
+  <div class="modal fade" id="modalSupprimer" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-trash me-2"></i>Confirmer la suppression</h5>
+          <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p>Voulez-vous vraiment supprimer <strong id="nomMatiereSupprimer"></strong> ?</p>
+          <p class="text-danger small mb-0">Cette action est irréversible.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button class="btn btn-danger" id="btnConfirmerSuppression">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../sidebar.js"></script>
+
+  <script>
+    const API = 'http://localhost:3000';
+    let toutesLesMatieres = [];
+    let idMatiereSelectionnee = null;
+
+    // ── Charger matières ──
+    async function chargerMatieres() {
+      const tbody = document.getElementById('matieresBody');
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-muted">
+        <div class="spinner-border text-primary mb-2"></div><p>Chargement...</p>
+      </td></tr>`;
+
+      try {
+        const res = await fetch(`${API}/api/matieres`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        toutesLesMatieres = data.matieres || [];
+        localStorage.setItem('matieres', JSON.stringify(toutesLesMatieres));
+      } catch(err) {
+        console.error('Erreur chargement matieres, fallback localStorage:', err);
+        toutesLesMatieres = JSON.parse(localStorage.getItem('matieres')) || [];
+      }
+      afficherMatieres(toutesLesMatieres);
+      document.getElementById('sousTitre').textContent = `${toutesLesMatieres.length} matière(s) enregistrée(s)`;
+    }
+
+    // ── Afficher ──
+    function afficherMatieres(liste) {
+      const tbody = document.getElementById('matieresBody');
+      document.getElementById('compteurMatieres').textContent = `${liste.length} matière(s)`;
+
+      if (!liste.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-muted">
+          <i class="fas fa-inbox fa-2x mb-2"></i><p>Aucune matière trouvée</p>
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      liste.forEach((m, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${String(i+1).padStart(3,'0')}</td>
+          <td><span class="badge bg-secondary">${m.code}</span></td>
+          <td><strong>${m.nom}</strong></td>
+          <td><span class="coef-badge">${m.coefficient}</span></td>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            ${m.description || '<span class="text-muted">—</span>'}
+          </td>
+          <td>
+            <button class="btn-action btn-voir me-1" title="Voir" onclick="voirMatiere(${m.id_matiere})">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-action btn-edit me-1" title="Modifier" onclick="modifierMatiere(${m.id_matiere})">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn-action btn-suppr" title="Supprimer" onclick="confirmerSuppression(${m.id_matiere}, '${m.nom}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ── Filtres ──
+    function appliquerFiltres() {
+      const coef = document.getElementById('filtreCoef').value;
+      const rech = document.getElementById('rechercheMatiere').value.toLowerCase();
+      const res = toutesLesMatieres.filter(m =>
+        (!coef || String(m.coefficient) === coef) &&
+        (!rech || m.nom.toLowerCase().includes(rech) || m.code.toLowerCase().includes(rech))
+      );
+      afficherMatieres(res);
+    }
+    document.getElementById('filtreCoef').addEventListener('change', appliquerFiltres);
+    document.getElementById('rechercheMatiere').addEventListener('input', appliquerFiltres);
+
+    // ── Voir ──
+    function voirMatiere(id) {
+      const m = toutesLesMatieres.find(m => m.id_matiere === id);
+      if (!m) return;
+      document.getElementById('voirMatiereBody').innerHTML = `
+        <div class="text-center mb-4">
+          <div style="width:60px;height:60px;border-radius:50%;background:#1a73e8;color:white;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;margin:0 auto;">${m.coefficient}</div>
+          <h5 class="mt-3 fw-bold">${m.nom}</h5>
+          <span class="badge bg-secondary">${m.code}</span>
+        </div>
+        <table class="table table-sm">
+          <tr><th>Coefficient</th><td>${m.coefficient}</td></tr>
+          <tr><th>Description</th><td>${m.description || '—'}</td></tr>
+          <tr><th>Créée le</th><td>${m.created_at ? new Date(m.created_at).toLocaleDateString('fr-FR') : '—'}</td></tr>
+        </table>
+      `;
+      new bootstrap.Modal(document.getElementById('modalVoirMatiere')).show();
+    }
+
+    // ── Modifier ──
+    function modifierMatiere(id) {
+      const m = toutesLesMatieres.find(m => m.id_matiere === id);
+      if (!m) return;
+      document.getElementById('idMatiereModifier').value = m.id_matiere;
+      document.getElementById('codeMatiereModifier').value = m.code;
+      document.getElementById('nomMatiereModifier').value = m.nom;
+      document.getElementById('coefficientMatiereModifier').value = m.coefficient;
+      document.getElementById('descriptionMatiereModifier').value = m.description || '';
+      new bootstrap.Modal(document.getElementById('modalModifierMatiere')).show();
+    }
+
+    document.getElementById('formModifierMatiere').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('idMatiereModifier').value;
+      const btn = document.getElementById('btnMettreAJour');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Mise à jour...';
+      try {
+        const res = await fetch(`${API}/api/matieres/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: document.getElementById('codeMatiereModifier').value.trim(),
+            nom: document.getElementById('nomMatiereModifier').value.trim(),
+            coefficient: document.getElementById('coefficientMatiereModifier').value,
+            description: document.getElementById('descriptionMatiereModifier').value || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur');
+        bootstrap.Modal.getInstance(document.getElementById('modalModifierMatiere')).hide();
+        afficherFlash('Matière mise à jour avec succès !', 'success');
+        chargerMatieres();
+      } catch(err) {
+        afficherFlash('Erreur : ' + err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save me-2"></i>Mettre à jour';
+      }
+    });
+
+    // ── Suppression ──
+    function confirmerSuppression(id, nom) {
+      idMatiereSelectionnee = id;
+      document.getElementById('nomMatiereSupprimer').textContent = nom;
+      new bootstrap.Modal(document.getElementById('modalSupprimer')).show();
+    }
+
+    document.getElementById('btnConfirmerSuppression').addEventListener('click', async () => {
+      try {
+        const res = await fetch(`${API}/api/matieres/${idMatiereSelectionnee}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur');
+        bootstrap.Modal.getInstance(document.getElementById('modalSupprimer')).hide();
+        afficherFlash('Matière supprimée avec succès.', 'success');
+        chargerMatieres();
+      } catch(err) { afficherFlash('Erreur : ' + err.message, 'danger'); }
+    });
+
+    // ── Ajouter ──
+    document.getElementById('modalAjouterMatiere').addEventListener('show.bs.modal', () => {
+      document.getElementById('formAjouterMatiere').reset();
+    });
+
+    document.getElementById('formAjouterMatiere').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSauvegarderMatiere');
+      const code = document.getElementById('codeMatiere').value.trim();
+      const nom  = document.getElementById('nomMatiere').value.trim();
+      const coef = document.getElementById('coefficientMatiere').value;
+
+      if (!code || !nom || !coef) {
+        afficherFlash('Veuillez remplir tous les champs obligatoires.', 'warning');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Enregistrement...';
+
+      try {
+        const res = await fetch(`${API}/api/matieres`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code,
+            nom,
+            coefficient: coef,
+            description: document.getElementById('descriptionMatiere').value || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur serveur');
+
+        bootstrap.Modal.getInstance(document.getElementById('modalAjouterMatiere')).hide();
+        afficherFlash(`Matière "${nom}" ajoutée avec succès !`, 'success');
+        chargerMatieres();
+
+      } catch(err) {
+        afficherFlash('Erreur : ' + err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save me-2"></i>Enregistrer';
+      }
+    });
+
+    // ── Flash ──
+    function afficherFlash(msg, type) {
+      const box = document.getElementById('flashBox');
+      box.className = `alert alert-${type}`;
+      box.innerHTML = (type==='success'?'✅ ':type==='warning'?'⚠️ ':'❌ ') + msg;
+      box.classList.remove('d-none');
+      setTimeout(() => box.classList.add('d-none'), 5000);
+    }
+
+    chargerMatieres();
+  </script>
+</body>
+</html>

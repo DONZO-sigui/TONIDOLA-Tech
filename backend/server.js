@@ -1,5 +1,3 @@
-
-
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
@@ -10,22 +8,24 @@ const app = express();
 // Middleware
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../frontend'))); // pour servir tes fichiers statiques si besoin
+app.use(express.static(path.join(__dirname, '../Frontend')));
 
 // Session
 app.use(session({
-  secret: process.env.SESSION_SECRET,
+  secret: process.env.SESSION_SECRET || 'secret-key-temp',
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 } // 24h
+  cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 }
 }));
 
 // View engine EJS
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src/views'));
 
-// Routes
-const authRoutes = require('./src/routes/auth');
+// ========================
+// ROUTES PAGES (EJS)
+// ========================
+const authRoutes = require('./src/routes/auth');      // Routes pour login, forgot-password, etc.
 const adminRoutes = require('./src/routes/admin');
 const profRoutes = require('./src/routes/prof');
 const eleveRoutes = require('./src/routes/eleve');
@@ -35,16 +35,57 @@ app.use('/admin', adminRoutes);
 app.use('/prof', profRoutes);
 app.use('/eleve', eleveRoutes);
 
-// Page 404
+// ========================
+// ROUTES API
+// ========================
+const elevesApiRoutes = require('./src/routes/eleve');
+const classesApiRoutes = require('./src/routes/classes');
+const iaRoutes = require('./src/routes/ia');
+const professeursApiRoutes = require('./src/routes/professeurs');
+const facturesApiRoutes = require('./src/routes/factures');
+const matieresApiRoutes = require('./src/routes/matieres');
+
+// Note : On ne recharge pas authRoutes ici, on l'a déjà chargé plus haut
+
+app.use('/api/eleves', elevesApiRoutes);
+app.use('/api/classes', classesApiRoutes);
+app.use('/api/ia', iaRoutes);
+app.use('/api/professeurs', professeursApiRoutes);
+app.use('/api/factures', facturesApiRoutes);
+app.use('/api/matieres', matieresApiRoutes);
+
+// ========================
+// PAGE 404
+// ========================
 app.use((req, res) => {
-  res.status(404).render('404');
+  res.status(404).send('Page non trouvée');
 });
 
-// Démarrage
+// ========================
+// DÉMARRAGE SERVEUR
+// ========================
+// ========================
+// DÉMARRAGE SERVEUR + PROTECTION CONTRE CRASH
+// ========================
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Serveur démarré sur http://localhost:${PORT}`);
+
+const server = app.listen(PORT, () => {
+  console.log(`✅ Serveur démarré sur http://localhost:${PORT}`);
+  console.log(`✅ Routes chargées : /api/auth, /api/eleves, /api/professeurs, etc.`);
 });
 
-const elevesRoutes = require('./src/routes/eleve');
-app.use('/api/eleves', elevesRoutes);
+// Gardien pour capturer les erreurs qui font crasher le serveur
+process.on('uncaughtException', (err) => {
+  console.error('💥 ERREUR NON CAPTURÉE (uncaughtException):');
+  console.error(err);
+  console.log('Le serveur continue malgré l’erreur...');
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('💥 PROMESSE REJETÉE NON GÉRÉE (unhandledRejection):');
+  console.error(reason);
+  console.log('Le serveur continue malgré l’erreur...');
+});
+
+console.log('🛡️  Gardien d’erreurs activé - Le serveur devrait rester ouvert');

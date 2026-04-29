@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Années Scolaires - Gestion des Notes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    body {
+      background: url('https://images.unsplash.com/photo-1580582932707-520aed4e9987?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      color: #333;
+      font-family: system-ui, sans-serif;
+    }
+
+    .top-header {
+      background: #007bff;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .menu-toggle {
+      font-size: 1.6rem;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: white;
+    }
+
+    .sidebar {
+      width: 280px;
+      height: calc(100vh - 58px);
+      position: fixed;
+      top: 58px;
+      left: 0;
+      background: #212529;
+      color: white;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    .sidebar-header {
+      background: #dc3545;
+      padding: 1.2rem;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 0.5rem 0;
+      margin: 0;
+    }
+
+    .sidebar-menu li a {
+      display: flex;
+      align-items: center;
+      color: #dee2e6;
+      padding: 0.85rem 1.5rem;
+      text-decoration: none;
+      font-size: 1.05rem;
+    }
+
+    .sidebar-menu li a:hover,
+    .sidebar-menu li a.active {
+      background: #495057;
+      border-left: 4px solid #dc3545;
+    }
+
+    .sidebar-menu i {
+      width: 24px;
+      margin-right: 12px;
+      font-size: 1.1rem;
+    }
+
+    .main-content {
+      margin-left: 280px;
+      margin-top: 58px;
+      padding: 1.5rem 2rem;
+    }
+
+    .card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .card-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      font-weight: 600;
+    }
+
+    .table th {
+      background: #e9ecef;
+      font-weight: 600;
+    }
+
+    .status-active {
+      background: #198754;
+      color: white;
+    }
+
+    .status-finished {
+      background: #6c757d;
+      color: white;
+    }
+
+    .status-upcoming {
+      background: #ffc107;
+      color: #333;
+    }
+
+    .search-bar {
+      max-width: 400px;
+    }
+
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.active { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header bleu -->
+  <header class="top-header">
+    <button class="menu-toggle" id="menuToggle">
+      <i class="fas fa-bars"></i>
+    </button>
+    <h4 class="mb-0">Gestion des Notes</h4>
+    <div class="d-flex align-items-center gap-3">
+      <i class="fas fa-bell text-white"></i>
+      <div class="d-flex align-items-center gap-2">
+        <img src="https://ui-avatars.com/api/?name=Admin&background=dc3545&color=fff" alt="Avatar" class="rounded-circle" width="36">
+        <span class="text-white fw-medium">Admin Admin</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      Gestion des Notes
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+      <li><a href="ajouter-eleve.html"><i class="fas fa-user-plus"></i> Ajouter un élève</a></li>
+      <li><a href="liste-eleves.html"><i class="fas fa-users"></i> Liste des élèves</a></li>
+      <li><a href="liste-professeurs.html"><i class="fas fa-user-tie"></i> Liste des professeurs</a></li>
+      <li><a href="matieres.html"><i class="fas fa-book"></i> Matières</a></li>
+      <li><a href="#" class="active"><i class="fas fa-calendar-alt"></i> Années scolaires</a></li>
+      <li><a href="#"><i class="fas fa-chart-bar"></i> Statistiques globales</a></li>
+      <li><a href="#"><i class="fas fa-cog"></i> Paramètres</a></li>
+    </ul>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+
+    <h2 class="mb-4">Années Scolaires</h2>
+    <p class="lead text-muted mb-5">Gestion des années scolaires (passées, en cours et futures)</p>
+
+    <!-- Recherche + Bouton Ajouter -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div class="input-group search-bar">
+        <input type="text" class="form-control" placeholder="Rechercher une année..." aria-label="Rechercher">
+        <button class="btn btn-primary" type="button"><i class="fas fa-search"></i></button>
+      </div>
+      <button class="btn btn-success btn-lg px-4" data-bs-toggle="modal" data-bs-target="#ajoutAnneeModal">
+        <i class="fas fa-plus me-2"></i> Ajouter une année
+      </button>
+    </div>
+
+    <!-- Tableau des années -->
+    <div class="card">
+      <div class="card-header">
+        Liste des années scolaires (8 au total)
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Année scolaire</th>
+                <th>Date début</th>
+                <th>Date fin</th>
+                <th>Statut</th>
+                <th>Nombre d’élèves</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2025-2026</td>
+                <td>01/09/2025</td>
+                <td>30/06/2026</td>
+                <td><span class="badge status-active">Active</span></td>
+                <td>245</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-eye"></i> Voir</button>
+                  <button class="btn btn-sm btn-outline-warning me-1"><i class="fas fa-edit"></i> Modifier</button>
+                  <button class="btn btn-sm btn-outline-danger" disabled><i class="fas fa-trash"></i> Supprimer</button>
+                </td>
+              </tr>
+              <tr>
+                <td>2024-2025</td>
+                <td>01/09/2024</td>
+                <td>30/06/2025</td>
+                <td><span class="badge status-finished">Terminée</span></td>
+                <td>238</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-eye"></i> Voir</button>
+                  <button class="btn btn-sm btn-outline-warning me-1"><i class="fas fa-edit"></i> Modifier</button>
+                  <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i> Supprimer</button>
+                </td>
+              </tr>
+              <tr>
+                <td>2023-2024</td>
+                <td>01/09/2023</td>
+                <td>30/06/2024</td>
+                <td><span class="badge status-finished">Terminée</span></td>
+                <td>220</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-eye"></i> Voir</button>
+                  <button class="btn btn-sm btn-outline-warning me-1"><i class="fas fa-edit"></i> Modifier</button>
+                  <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i> Supprimer</button>
+                </td>
+              </tr>
+              <tr>
+                <td>2026-2027</td>
+                <td>01/09/2026</td>
+                <td>30/06/2027</td>
+                <td><span class="badge status-upcoming">À venir</span></td>
+                <td>—</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-eye"></i> Voir</button>
+                  <button class="btn btn-sm btn-outline-warning me-1"><i class="fas fa-edit"></i> Modifier</button>
+                  <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i> Supprimer</button>
+                </td>
+              </tr>
+              <!-- Ajoute autant de lignes que tu veux -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav class="mt-4" aria-label="Pagination années">
+      <ul class="pagination justify-content-center">
+        <li class="page-item disabled"><a class="page-link" href="#">Précédent</a></li>
+        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+        <li class="page-item"><a class="page-link" href="#">2</a></li>
+        <li class="page-item"><a class="page-link" href="#">Suivant</a></li>
+      </ul>
+    </nav>
+
+    <!-- Modal Ajouter une année -->
+    <div class="modal fade" id="ajoutAnneeModal" tabindex="-1" aria-labelledby="ajoutAnneeLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="ajoutAnneeLabel">Ajouter une nouvelle année scolaire</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <form>
+              <div class="mb-3">
+                <label for="anneeScolaire" class="form-label">Année scolaire</label>
+                <input type="text" class="form-control" id="anneeScolaire" placeholder="Ex : 2026-2027" required>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="dateDebut" class="form-label">Date de début</label>
+                  <input type="date" class="form-control" id="dateDebut" required>
+                </div>
+                <div class="col-md-6">
+                  <label for="dateFin" class="form-label">Date de fin</label>
+                  <input type="date" class="form-control" id="dateFin" required>
+                </div>
+              </div>
+              <div class="mt-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="activerAnnee" checked>
+                  <label class="form-check-label" for="activerAnnee">
+                    Activer cette année comme année en cours
+                  </label>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="button" class="btn btn-success" onclick="ajouterAnnee()">Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Hamburger mobile
+    document.getElementById('menuToggle').addEventListener('click', function () {
+      document.getElementById('sidebar').classList.toggle('active');
+    });
+
+    // Simulation ajout année
+    function ajouterAnnee() {
+      alert("Année scolaire ajoutée avec succès ! (simulation - dans la vraie version, cela irait en base de données)");
+      // Plus tard : ajouter la ligne au tableau dynamiquement
+    }
+  </script>
+</body>
+</html>

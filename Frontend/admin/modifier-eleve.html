@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Modifier Élève - Gestion des Notes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    body {
+      background: url('https://images.unsplash.com/photo-1580582932707-520aed4e9987?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      color: #333;
+      font-family: system-ui, sans-serif;
+    }
+
+    .top-header {
+      background: #007bff;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .menu-toggle {
+      font-size: 1.6rem;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: white;
+    }
+
+    .sidebar {
+      width: 280px;
+      height: calc(100vh - 58px);
+      position: fixed;
+      top: 58px;
+      left: 0;
+      background: #212529;
+      color: white;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    .sidebar-header {
+      background: #dc3545;
+      padding: 1.2rem;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 0.5rem 0;
+      margin: 0;
+    }
+
+    .sidebar-menu li a {
+      display: flex;
+      align-items: center;
+      color: #dee2e6;
+      padding: 0.85rem 1.5rem;
+      text-decoration: none;
+      font-size: 1.05rem;
+    }
+
+    .sidebar-menu li a:hover,
+    .sidebar-menu li a.active {
+      background: #495057;
+      border-left: 4px solid #dc3545;
+    }
+
+    .sidebar-menu i {
+      width: 24px;
+      margin-right: 12px;
+      font-size: 1.1rem;
+    }
+
+    .main-content {
+      margin-left: 280px;
+      margin-top: 58px;
+      padding: 1.5rem 2rem;
+    }
+
+    .card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .card-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      font-weight: 600;
+    }
+
+    .form-label {
+      font-weight: 500;
+    }
+
+    .photo-preview {
+      width: 180px;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 4px solid #0d6efd;
+      margin: 1rem auto;
+      display: block;
+    }
+
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.active { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header bleu -->
+  <header class="top-header">
+    <button class="menu-toggle" id="menuToggle">
+      <i class="fas fa-bars"></i>
+    </button>
+    <h4 class="mb-0">Gestion des Notes</h4>
+    <div class="d-flex align-items-center gap-3">
+      <i class="fas fa-bell text-white"></i>
+      <div class="d-flex align-items-center gap-2">
+        <img src="https://ui-avatars.com/api/?name=Admin&background=dc3545&color=fff" alt="Avatar" class="rounded-circle" width="36">
+        <span class="text-white fw-medium">Admin Admin</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      Gestion des Notes
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+      <li><a href="ajouter-eleve.html"><i class="fas fa-user-plus"></i> Ajouter un élève</a></li>
+      <li><a href="liste-eleves.html"><i class="fas fa-users"></i> Liste des élèves</a></li>
+      <li><a href="liste-professeurs.html"><i class="fas fa-user-tie"></i> Liste des professeurs</a></li>
+      <li><a href="matieres.html"><i class="fas fa-book"></i> Matières</a></li>
+      <li><a href="annees-scolaires.html"><i class="fas fa-calendar-alt"></i> Années scolaires</a></li>
+      <li><a href="statistiques-globales.html"><i class="fas fa-chart-bar"></i> Statistiques globales</a></li>
+      <li><a href="parametres.html"><i class="fas fa-cog"></i> Paramètres</a></li>
+    </ul>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="mb-0">Modifier l’élève : Aïssatou Camara</h2>
+      <a href="liste-eleves.html" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i> Retour à la liste
+      </a>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        Formulaire de modification
+      </div>
+      <div class="card-body">
+        <form id="modifierEleveForm" novalidate>
+
+          <div class="row g-4">
+            <!-- Photo -->
+            <div class="col-md-4 text-center">
+              <label class="form-label d-block">Photo de l’élève</label>
+              <img id="photoPreview" class="photo-preview" src="https://ui-avatars.com/api/?name=Aïssatou+Camara&background=198754&color=fff&size=180" alt="Photo actuelle">
+              <input type="file" class="form-control mt-3" id="photo" accept="image/*">
+              <div class="form-text text-muted mt-2">
+                Laissez vide pour garder la photo actuelle
+              </div>
+            </div>
+
+            <!-- Infos personnelles -->
+            <div class="col-md-8">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="matricule" class="form-label">Numéro matricule</label>
+                  <input type="text" class="form-control" id="matricule" value="2026-001" disabled>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="nom" class="form-label">Nom</label>
+                  <input type="text" class="form-control" id="nom" value="Camara" required>
+                  <div class="invalid-feedback">Le nom est obligatoire.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="prenom" class="form-label">Prénom</label>
+                  <input type="text" class="form-control" id="prenom" value="Aïssatou" required>
+                  <div class="invalid-feedback">Le prénom est obligatoire.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="dateNaissance" class="form-label">Date de naissance</label>
+                  <input type="date" class="form-control" id="dateNaissance" value="2010-05-12" required>
+                  <div class="invalid-feedback">La date est obligatoire.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Sexe</label>
+                  <div class="d-flex gap-4 mt-2">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="sexe" id="masculin" value="M">
+                      <label class="form-check-label" for="masculin">Masculin</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="sexe" id="feminin" value="F" checked>
+                      <label class="form-check-label" for="feminin">Féminin</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="classe" class="form-label">Classe actuelle</label>
+                  <select class="form-select" id="classe" required>
+                    <option value="6A" selected>6ème A</option>
+                    <option value="6B">6ème B</option>
+                    <option value="5B">5ème B</option>
+                    <option value="TS1">Terminale S1</option>
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <label for="tuteur" class="form-label">Parent / Tuteur</label>
+                  <input type="text" class="form-control" id="tuteur" value="Camara Mariama">
+                </div>
+
+                <div class="col-12">
+                  <label for="telephoneTuteur" class="form-label">Téléphone du tuteur</label>
+                  <input type="tel" class="form-control" id="telephoneTuteur" value="+224 622 34 56 78">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Boutons -->
+          <div class="mt-5 text-center">
+            <button type="submit" class="btn btn-success btn-lg px-5 me-3">
+              <i class="fas fa-save me-2"></i> Enregistrer les modifications
+            </button>
+            <a href="liste-eleves.html" class="btn btn-outline-secondary btn-lg px-5">
+              Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Hamburger mobile
+    document.getElementById('menuToggle')?.addEventListener('click', function () {
+      document.getElementById('sidebar').classList.toggle('active');
+    });
+
+    // Aperçu photo en direct (si nouvelle photo)
+    document.getElementById('photo')?.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          document.getElementById('photoPreview').src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Validation + simulation enregistrement
+    const form = document.getElementById('modifierEleveForm');
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        e.stopPropagation();
+        form.classList.add('was-validated');
+        return;
+      }
+
+      alert("Modifications enregistrées avec succès ! (simulation - dans la vraie version, cela mettrait à jour la base de données)");
+      // Ici plus tard : envoyer les données au backend via fetch()
+    });
+  </script>
+</body>
+</html>

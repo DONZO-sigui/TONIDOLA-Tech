@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Liste des Professeurs - Gestion des Notes</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <style>
+    body {
+      background: url('https://images.unsplash.com/photo-1580582932707-520aed4e9987?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+      color: #333;
+      font-family: system-ui, sans-serif;
+    }
+    .card {
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      background: rgba(255,255,255,0.95);
+    }
+    .card-header {
+      background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+      color: white;
+      font-weight: 600;
+      border-radius: 16px 16px 0 0 !important;
+    }
+    .prof-photo {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #0d6efd;
+    }
+    .table th { background: #e9ecef; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- Contenu -->
+  <main class="main-content">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="mb-0">Liste des Professeurs</h2>
+      <button class="btn btn-success btn-lg px-4" data-bs-toggle="modal" data-bs-target="#modalAjouterProf">
+        <i class="fas fa-plus me-2"></i> Ajouter un professeur
+      </button>
+    </div>
+
+    <!-- Message flash -->
+    <div id="flashBox" class="alert d-none"></div>
+
+    <!-- Filtres -->
+    <div class="card mb-3">
+      <div class="card-body py-2">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-3">
+            <input type="text" class="form-control" id="rechercheProf" placeholder="🔍 Rechercher par nom...">
+          </div>
+          <div class="col-md-3">
+            <select class="form-select" id="filtreMatiere">
+              <option value="">Toutes les matières</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select class="form-select" id="filtreStatut">
+              <option value="">Tous les statuts</option>
+              <option value="Actif">Actif</option>
+              <option value="Congé">Congé</option>
+              <option value="Retraité">Retraité</option>
+            </select>
+          </div>
+          <div class="col-md-4 text-end">
+            <span class="text-muted" id="compteurProfs">Chargement...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-user-tie me-2"></i> Professeurs
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Nom & Prénom</th>
+                <th>Matière principale</th>
+                <th>Téléphone</th>
+                <th>Email</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="profsBody">
+              <tr><td colspan="7" class="text-center py-4">
+                <div class="spinner-border text-primary"></div>
+                <p class="mt-2 text-muted">Chargement...</p>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===== MODAL AJOUTER PROFESSEUR ===== -->
+  <div class="modal fade" id="modalAjouterProf" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title fw-bold">
+            <i class="fas fa-user-plus me-2"></i> Nouveau Professeur
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="formAjouterProf" novalidate>
+            <div class="row g-3">
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Prénom *</label>
+                <input type="text" class="form-control" id="prenomProf" placeholder="Ex : Fatoumata" required>
+                <div class="invalid-feedback">Minimum 2 caractères</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Nom *</label>
+                <input type="text" class="form-control" id="nomProf" placeholder="Ex : Camara" required>
+                <div class="invalid-feedback">Minimum 2 caractères</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Matière principale *</label>
+                <select class="form-select" id="matiereProf" required>
+                  <option value="">Choisir une matière</option>
+                  <option value="Mathématiques">Mathématiques</option>
+                  <option value="Français">Français</option>
+                  <option value="SVT">SVT</option>
+                  <option value="Physique-Chimie">Physique-Chimie</option>
+                  <option value="Anglais">Anglais</option>
+                  <option value="Histoire-Géo">Histoire-Géo</option>
+                  <option value="Informatique">Informatique</option>
+                  <option value="EPS">EPS</option>
+                </select>
+                <div class="invalid-feedback">Sélection obligatoire</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Téléphone *</label>
+                <input type="tel" class="form-control" id="telephoneProf" placeholder="+224 622 34 56 78" required>
+                <div class="invalid-feedback">Format : +224 6XX XX XX XX</div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-bold">Email (optionnel)</label>
+                <input type="email" class="form-control" id="emailProf" placeholder="exemple@ecole.gn">
+              </div>
+
+            </div>
+
+            <div class="mt-4 d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Annuler</button>
+              <button type="submit" class="btn btn-success px-5" id="btnSauvegarderProf" disabled>
+                <i class="fas fa-save me-2"></i> Enregistrer
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL VOIR PROFESSEUR ===== -->
+  <div class="modal fade" id="modalVoirProf" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-user me-2"></i> Détails du professeur</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="modalVoirProfBody"></div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL SUPPRIMER ===== -->
+  <div class="modal fade" id="modalSupprimer" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="fas fa-trash me-2"></i> Confirmer la suppression</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Êtes-vous sûr de vouloir supprimer <strong id="nomASupprimer"></strong> ?</p>
+          <p class="text-danger small">Cette action est irréversible.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button class="btn btn-danger" id="btnConfirmerSuppression">
+            <i class="fas fa-trash me-2"></i> Supprimer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../sidebar.js"></script>
+
+  <script>
+    const API = 'http://localhost:3000';
+    let tousLesProfs = [];
+    let idASupprimer = null;
+
+    // ===== CHARGER LES PROFESSEURS =====
+    async function chargerProfs() {
+      const tbody = document.getElementById('profsBody');
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4">
+        <div class="spinner-border text-primary"></div>
+        <p class="mt-2 text-muted">Chargement...</p>
+      </td></tr>`;
+
+      try {
+        const res = await fetch(`${API}/api/professeurs`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Erreur inconnue');
+
+        tousLesProfs = data.professeurs || [];
+        localStorage.setItem('profs', JSON.stringify(tousLesProfs));
+      } catch (err) {
+        console.error('Erreur chargement profs, fallback localStorage:', err);
+        tousLesProfs = JSON.parse(localStorage.getItem('profs')) || [];
+      }
+      afficherProfs(tousLesProfs);
+
+      // Remplir filtre matières
+      const matieres = [...new Set(tousLesProfs.map(p => p.matiere_principale).filter(Boolean))];
+      const filtreMatiere = document.getElementById('filtreMatiere');
+      filtreMatiere.innerHTML = '<option value="">Toutes les matières</option>';
+      matieres.forEach(m => {
+        filtreMatiere.innerHTML += `<option value="${m}">${m}</option>`;
+      });
+    }
+
+    // ===== AFFICHER =====
+    function afficherProfs(profs) {
+      const tbody = document.getElementById('profsBody');
+      document.getElementById('compteurProfs').textContent = `${profs.length} professeur(s)`;
+
+      if (profs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">
+          <i class="fas fa-inbox fa-2x mb-2"></i><p>Aucun professeur trouvé</p>
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      profs.forEach(prof => {
+        const initiales = (prof.prenom?.[0] || '') + (prof.nom?.[0] || '');
+        const statut = prof.statut || 'Actif';
+        const badgeClass = statut === 'Actif' ? 'bg-success' : statut === 'Congé' ? 'bg-warning' : 'bg-secondary';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(initiales)}&background=0d6efd&color=fff&size=42"
+                 class="prof-photo" alt="photo">
+          </td>
+          <td><strong>${prof.prenom || ''} ${prof.nom || ''}</strong></td>
+          <td>${prof.matiere_principale || '—'}</td>
+          <td>${prof.telephone || '—'}</td>
+          <td>${prof.email || '—'}</td>
+          <td><span class="badge ${badgeClass}">${statut}</span></td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary me-1" title="Voir" onclick="voirProf(${prof.id_professeur})">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-warning me-1" title="Modifier" onclick="window.location.href='modifier-professeur.html?id=${prof.id_professeur}'">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="confirmerSuppression(${prof.id_professeur}, '${prof.prenom} ${prof.nom}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ===== FILTRES =====
+    function appliquerFiltres() {
+      const recherche = document.getElementById('rechercheProf').value.toLowerCase();
+      const matiere = document.getElementById('filtreMatiere').value;
+      const statut = document.getElementById('filtreStatut').value;
+
+      const filtres = tousLesProfs.filter(p => {
+        const nomComplet = `${p.prenom} ${p.nom}`.toLowerCase();
+        const okRecherche = !recherche || nomComplet.includes(recherche);
+        const okMatiere = !matiere || p.matiere_principale === matiere;
+        const okStatut = !statut || (p.statut || 'Actif') === statut;
+        return okRecherche && okMatiere && okStatut;
+      });
+
+      afficherProfs(filtres);
+    }
+
+    document.getElementById('rechercheProf').addEventListener('input', appliquerFiltres);
+    document.getElementById('filtreMatiere').addEventListener('change', appliquerFiltres);
+    document.getElementById('filtreStatut').addEventListener('change', appliquerFiltres);
+
+    // ===== VOIR DÉTAILS =====
+    function voirProf(id) {
+      const prof = tousLesProfs.find(p => p.id_professeur === id);
+      if (!prof) return;
+
+      document.getElementById('modalVoirProfBody').innerHTML = `
+        <div class="text-center mb-3">
+          <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(prof.prenom + ' ' + prof.nom)}&background=0d6efd&color=fff&size=80"
+               class="rounded-circle" width="80">
+          <h5 class="mt-2">${prof.prenom} ${prof.nom}</h5>
+        </div>
+        <table class="table table-sm">
+          <tr><th>Matière principale</th><td>${prof.matiere_principale || '—'}</td></tr>
+          <tr><th>Téléphone</th><td>${prof.telephone || '—'}</td></tr>
+          <tr><th>Email</th><td>${prof.email || '—'}</td></tr>
+          <tr><th>Statut</th><td>${prof.statut || 'Actif'}</td></tr>
+        </table>
+      `;
+      new bootstrap.Modal(document.getElementById('modalVoirProf')).show();
+    }
+
+    // ===== SUPPRESSION =====
+    function confirmerSuppression(id, nom) {
+      idASupprimer = id;
+      document.getElementById('nomASupprimer').textContent = nom;
+      new bootstrap.Modal(document.getElementById('modalSupprimer')).show();
+    }
+
+    document.getElementById('btnConfirmerSuppression').addEventListener('click', async () => {
+      if (!idASupprimer) return;
+      try {
+        const res = await fetch(`${API}/api/professeurs/${idASupprimer}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Erreur');
+
+        bootstrap.Modal.getInstance(document.getElementById('modalSupprimer')).hide();
+        afficherFlash('Professeur supprimé avec succès.', 'success');
+        chargerProfs();
+      } catch (err) {
+        afficherFlash('Erreur : ' + err.message, 'danger');
+      }
+    });
+
+    // ===== VALIDATION FORMULAIRE AJOUT =====
+    const formProf = document.getElementById('formAjouterProf');
+    const btnSauvegarder = document.getElementById('btnSauvegarderProf');
+
+    function validerFormProf() {
+      let valide = true;
+
+      const prenom = document.getElementById('prenomProf');
+      const okPrenom = prenom.value.trim().length >= 2;
+      prenom.classList.toggle('is-invalid', !okPrenom);
+      if (!okPrenom) valide = false;
+
+      const nom = document.getElementById('nomProf');
+      const okNom = nom.value.trim().length >= 2;
+      nom.classList.toggle('is-invalid', !okNom);
+      if (!okNom) valide = false;
+
+      const matiere = document.getElementById('matiereProf');
+      const okMatiere = !!matiere.value;
+      matiere.classList.toggle('is-invalid', !okMatiere);
+      if (!okMatiere) valide = false;
+
+      const tel = document.getElementById('telephoneProf');
+      const okTel = /^\+224\s?\d{3}\s?\d{2}\s?\d{2}\s?\d{2}$/.test(tel.value.trim());
+      tel.classList.toggle('is-invalid', !okTel);
+      if (!okTel) valide = false;
+
+      btnSauvegarder.disabled = !valide;
+    }
+
+    // Écouter tous les champs du formulaire
+    formProf.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('input', validerFormProf);
+      el.addEventListener('change', validerFormProf);
+    });
+
+    // Réinitialiser validation quand le modal s'ouvre
+    document.getElementById('modalAjouterProf').addEventListener('show.bs.modal', () => {
+      formProf.reset();
+      formProf.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+      btnSauvegarder.disabled = true;
+    });
+
+    // ===== SOUMISSION FORMULAIRE =====
+    formProf.addEventListener('submit', async e => {
+      e.preventDefault();
+      validerFormProf();
+      if (btnSauvegarder.disabled) return;
+
+      btnSauvegarder.disabled = true;
+      btnSauvegarder.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Enregistrement...';
+
+      const payload = {
+        prenom: document.getElementById('prenomProf').value.trim(),
+        nom: document.getElementById('nomProf').value.trim(),
+        matiere_principale: document.getElementById('matiereProf').value,
+        telephone: document.getElementById('telephoneProf').value.trim(),
+        email: document.getElementById('emailProf').value.trim() || null
+      };
+
+      try {
+        const res = await fetch(`${API}/api/professeurs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Erreur serveur');
+
+        bootstrap.Modal.getInstance(document.getElementById('modalAjouterProf')).hide();
+        afficherFlash(`Professeur ${payload.prenom} ${payload.nom} ajouté avec succès !`, 'success');
+        chargerProfs();
+
+      } catch (err) {
+        afficherFlash('Erreur : ' + err.message, 'danger');
+      } finally {
+        btnSauvegarder.disabled = false;
+        btnSauvegarder.innerHTML = '<i class="fas fa-save me-2"></i> Enregistrer';
+      }
+    });
+
+    // ===== HELPER FLASH =====
+    function afficherFlash(message, type) {
+      const box = document.getElementById('flashBox');
+      box.className = `alert alert-${type}`;
+      box.textContent = (type === 'success' ? '✅ ' : '❌ ') + message;
+      box.classList.remove('d-none');
+      setTimeout(() => box.classList.add('d-none'), 5000);
+    }
+
+    // ===== INIT =====
+    chargerProfs();
+  </script>
+</body>
+</html>

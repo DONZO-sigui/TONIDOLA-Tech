@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tableau de bord Professeur - Gestion des Notes</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <style>
+    :root {
+      --primary: #dc3545;
+      --sidebar-bg: #212529;
+      --sidebar-active: #495057;
+    }
+    body { background: #f8f9fa; font-family: system-ui, sans-serif; }
+    .sidebar { width: 280px; height: 100vh; position: fixed; top: 0; left: 0; background: var(--sidebar-bg); color: white; overflow-y: auto; }
+    .sidebar-header { background: var(--primary); padding: 1.4rem; text-align: center; font-size: 1.5rem; font-weight: bold; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 1rem 0; }
+    .sidebar-menu li a { display: flex; align-items: center; color: #dee2e6; padding: 0.9rem 1.5rem; text-decoration: none; font-size: 1.05rem; }
+    .sidebar-menu li a:hover, .sidebar-menu li a.active { background: var(--sidebar-active); color: white; border-left: 4px solid var(--primary); }
+    .sidebar-menu i { width: 24px; margin-right: 12px; text-align: center; }
+    .main-content { margin-left: 280px; padding: 1.5rem 2rem; min-height: 100vh; }
+    .stat-card { background: white; border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; }
+    .stat-icon { font-size: 2.5rem; margin-bottom: 0.8rem; color: var(--primary); }
+    .stat-value { font-size: 2.8rem; font-weight: 700; }
+    .stat-label { color: #6c757d; font-size: 1rem; }
+    .absences-card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .pie-container { width: 220px; height: 220px; margin: 0 auto 1.5rem; background: conic-gradient(#dc3545 0% 12.5%, #0d6efd 12.5% 100%); border-radius: 50%; position: relative; }
+    .pie-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 140px; height: 140px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; }
+    @media (max-width: 992px) { .sidebar { width: 80px; } .main-content { margin-left: 80px; } .sidebar-header span, .sidebar-menu span { display: none; } }
+  </style>
+</head>
+<body>
+  
+  
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">Gestion Notes</div>
+    <ul class="sidebar-menu">
+      <li><a href="#" class="active"><i class="fas fa-tachometer-alt"></i> Tableau de bord Professeur</a></li>
+      <li>
+  <a href="mes-matieres.html" class="active"><i class="fas fa-book"></i> Mes matières</a>
+</li>
+     <li>
+  <a href="mes-classes.html"><i class="fas fa-users"></i> Mes classes</a>
+</li>
+<li>
+       <a href="saisie-notes.html"><i class="fas fa-edit"></i>Saisie des notes</a>
+</li>
+     <li>
+  <a href="statistiques-classes.html"><i class="fas fa-chart-line"></i> Statistiques classes</a>
+</li>
+      <li><a href="#"><i class="fas fa-sign-out-alt"></i> Déconnexion</a></li>
+    </ul>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+      <h4 class="mb-0">Tableau de bord Professeur</h4>
+      <div class="d-flex align-items-center gap-3">
+        <i class="fas fa-bell text-muted fa-lg"></i>
+        <div class="d-flex align-items-center gap-2">
+          <img src="https://ui-avatars.com/api/?name=Mamadou+Diallo&background=dc3545&color=fff" alt="Avatar" class="rounded-circle" width="42">
+          <span class="fw-medium">Mamadou Diallo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cartes stats -->
+    <div class="d-flex flex-wrap gap-3 mb-5">
+      <div class="stat-card flex-fill">
+        <div class="stat-icon"><i class="fas fa-users"></i></div>
+        <div class="stat-value">142</div>
+        <div class="stat-label">Élèves suivis</div>
+      </div>
+      <div class="stat-card flex-fill">
+        <div class="stat-icon"><i class="fas fa-book-open"></i></div>
+        <div class="stat-value">5</div>
+        <div class="stat-label">Matières enseignées</div>
+      </div>
+      <div class="stat-card flex-fill">
+        <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="stat-value">14.2</div>
+        <div class="stat-label">Moyenne globale</div>
+      </div>
+      <div class="stat-card flex-fill">
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="stat-value">18h</div>
+        <div class="stat-label">Heures restantes</div>
+      </div>
+    </div>
+
+    <!-- Bloc notes à saisir -->
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header">Notes à saisir cette semaine</div>
+          <div class="card-body">
+            <ul class="list-group list-group-flush">
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                6ème A - Mathématiques
+                <span class="badge bg-warning rounded-pill">8/38 élèves</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                5ème B - SVT
+                <span class="badge bg-danger rounded-pill">15/32 élèves</span>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                Terminale S1 - Physique
+                <span class="badge bg-success rounded-pill">Terminé</span>
+              </li>
+            </ul>
+            <div class="mt-4 text-center">
+  <a href="saisie-notes.html" class="btn btn-primary btn-lg px-5">
+    Saisir toutes les notes
+  </a>
+</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="absences-card">
+          <h5 class="mb-3">Absences élèves (Mois en cours)</h5>
+          <div class="d-flex justify-content-center mb-4 position-relative">
+            <div class="pie-container">
+              <div class="pie-center">100%</div>
+            </div>
+          </div>
+          <div class="pie-legend">
+            <div class="legend-item">
+              <div class="legend-color" style="background:#dc3545"></div>
+              <span>Insuffisant (12.5%)</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color" style="background:#0d6efd"></div>
+              <span>Autres (87.5%)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
