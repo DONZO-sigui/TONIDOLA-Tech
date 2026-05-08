@@ -172,10 +172,18 @@
   <main class="main-content">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-      <h2 class="mb-0">Fiche de l'élève : Aïssatou Camara</h2>
-      <a href="liste-eleves.html" class="btn btn-outline-secondary">
-        <i class="fas fa-arrow-left me-2"></i> Retour à la liste
-      </a>
+      <div>
+        <h2 class="mb-0" id="titreEleve">Fiche de l'élève</h2>
+        <p class="text-muted mb-0" id="sousTitreEleve">Chargement des informations...</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="modifier-eleve.html" id="btnModifierEleve" class="btn btn-primary d-none">
+          <i class="fas fa-edit me-2"></i> Modifier
+        </a>
+        <a href="liste-eleves.html" class="btn btn-outline-secondary">
+          <i class="fas fa-arrow-left me-2"></i> Retour à la liste
+        </a>
+      </div>
     </div>
 
     <div class="row g-4">
@@ -186,16 +194,16 @@
             Informations personnelles
           </div>
           <div class="card-body text-center">
-            <img src="https://ui-avatars.com/api/?name=Aïssatou+Camara&background=198754&color=fff&size=180" alt="Photo élève" class="photo-eleve mb-3">
-            <h5>Aïssatou Camara</h5>
-            <p class="text-muted">Matricule : 2026-001</p>
+            <img id="photoEleve" src="https://ui-avatars.com/api/?name=Élève&background=198754&color=fff&size=180" alt="Photo élève" class="photo-eleve mb-3">
+            <h5 id="nomCompletEleve">Chargement...</h5>
+            <p class="text-muted"><strong>Matricule :</strong> <span id="matriculeValue">—</span></p>
 
             <div class="mt-4 text-start">
-              <p><span class="info-label">Sexe :</span> Féminin</p>
-              <p><span class="info-label">Date de naissance :</span> 12 mai 2010 (15 ans)</p>
-              <p><span class="info-label">Classe actuelle :</span> 6ème A</p>
-              <p><span class="info-label">Inscription le :</span> 15 septembre 2025</p>
-              <p><span class="info-label">Parent/tuteur :</span> Camara Mariama (+224 622 34 56 78)</p>
+              <p><span class="info-label">Sexe :</span> <span id="sexeValue">—</span></p>
+              <p><span class="info-label">Date de naissance :</span> <span id="dateNaissanceValue">—</span></p>
+              <p><span class="info-label">Classe actuelle :</span> <span id="classeValue">—</span></p>
+              <p><span class="info-label">Inscription le :</span> <span id="inscriptionValue">—</span></p>
+              <p><span class="info-label">Email :</span> <span id="emailValue">—</span></p>
             </div>
           </div>
         </div>
@@ -351,10 +359,60 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    // Hamburger mobile
+    const API = 'http://localhost:3000';
+    const params = new URLSearchParams(window.location.search);
+    const eleveId = params.get('id');
+
+    function afficherNotification(message) {
+      const container = document.createElement('div');
+      container.className = 'alert alert-warning position-fixed top-0 end-0 m-4 shadow';
+      container.style.zIndex = '2000';
+      container.textContent = message;
+      document.body.appendChild(container);
+      setTimeout(() => container.remove(), 4500);
+    }
+
+    async function chargerEleve() {
+      if (!eleveId) {
+        afficherNotification('Aucun identifiant élève fourni dans l’URL.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/api/eleves/${eleveId}`);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || 'Élève introuvable');
+        }
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Erreur de chargement');
+
+        const eleve = data.eleve;
+        document.getElementById('titreEleve').textContent = `Fiche de l'élève : ${eleve.prenom || ''} ${eleve.nom || ''}`;
+        document.getElementById('sousTitreEleve').textContent = `Classe : ${eleve.classe || '—'} · Matricule : ${eleve.matricule || '—'}`;
+        document.getElementById('nomCompletEleve').textContent = `${eleve.prenom || ''} ${eleve.nom || ''}`;
+        document.getElementById('matriculeValue').textContent = eleve.matricule || '—';
+        document.getElementById('sexeValue').textContent = eleve.sexe === 'M' ? 'Masculin' : eleve.sexe === 'F' ? 'Féminin' : '—';
+        document.getElementById('dateNaissanceValue').textContent = eleve.date_naissance ? new Date(eleve.date_naissance).toLocaleDateString('fr-FR') : '—';
+        document.getElementById('classeValue').textContent = eleve.classe || '—';
+        document.getElementById('emailValue').textContent = eleve.email || '—';
+        document.getElementById('inscriptionValue').textContent = eleve.date_naissance ? `Inscrit·e le ${new Date().toLocaleDateString('fr-FR')}` : '—';
+
+        const btnModifier = document.getElementById('btnModifierEleve');
+        btnModifier.href = `modifier-eleve.html?id=${eleveId}`;
+        btnModifier.classList.remove('d-none');
+      } catch (err) {
+        console.error('Erreur chargement élève :', err);
+        afficherNotification(err.message || 'Impossible de charger la fiche élève.');
+      }
+    }
+
     document.getElementById('menuToggle')?.addEventListener('click', function () {
       document.getElementById('sidebar').classList.toggle('active');
     });
+
+    window.addEventListener('load', chargerEleve);
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

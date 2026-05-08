@@ -287,9 +287,55 @@
       }
     });
 
-    // Validation + simulation enregistrement
+    const API = 'http://localhost:3000';
     const form = document.getElementById('modifierEleveForm');
-    form.addEventListener('submit', function(e) {
+    const eleveId = new URLSearchParams(window.location.search).get('id');
+    const classeSelect = document.getElementById('classe');
+
+    async function chargerClasses() {
+      try {
+        const res = await fetch(`${API}/api/classes`);
+        if (!res.ok) throw new Error('Erreur chargement classes');
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        classeSelect.innerHTML = data.classes.map(classe => `
+          <option value="${classe.id_classe}">${classe.nom}</option>
+        `).join('');
+      } catch (err) {
+        console.error(err);
+        classeSelect.innerHTML = '<option value="">Erreur chargement classes</option>';
+      }
+    }
+
+    async function chargerEleve() {
+      if (!eleveId) return;
+      try {
+        const res = await fetch(`${API}/api/eleves/${encodeURIComponent(eleveId)}`);
+        if (!res.ok) throw new Error('Élève introuvable');
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        const eleve = data.eleve;
+        document.getElementById('matricule').value = eleve.matricule || '';
+        document.getElementById('nom').value = eleve.nom || '';
+        document.getElementById('prenom').value = eleve.prenom || '';
+        document.getElementById('dateNaissance').value = eleve.date_naissance || '';
+        if (eleve.sexe === 'M') document.getElementById('masculin').checked = true;
+        if (eleve.sexe === 'F') document.getElementById('feminin').checked = true;
+        document.getElementById('tuteur').value = eleve.tuteur || document.getElementById('tuteur').value;
+        document.getElementById('telephoneTuteur').value = eleve.telephone_tuteur || document.getElementById('telephoneTuteur').value;
+        if (eleve.id_classe) {
+          classeSelect.value = eleve.id_classe;
+        }
+        document.querySelector('h2')?.textContent = `Modifier l’élève : ${eleve.prenom || ''} ${eleve.nom || ''}`;
+      } catch (err) {
+        console.error(err);
+        alert(err.message || 'Impossible de charger l’élève');
+      }
+    }
+
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
       if (!form.checkValidity()) {
         e.stopPropagation();
@@ -297,9 +343,38 @@
         return;
       }
 
-      alert("Modifications enregistrées avec succès ! (simulation - dans la vraie version, cela mettrait à jour la base de données)");
-      // Ici plus tard : envoyer les données au backend via fetch()
+      const payload = {
+        nom: document.getElementById('nom').value.trim(),
+        prenom: document.getElementById('prenom').value.trim(),
+        dateNaissance: document.getElementById('dateNaissance').value,
+        sexe: document.querySelector('input[name="sexe"]:checked')?.value,
+        id_classe: document.getElementById('classe').value
+      };
+
+      try {
+        const res = await fetch(`${API}/api/eleves/${encodeURIComponent(eleveId)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Erreur lors de la mise à jour de l’élève');
+        }
+
+        alert(data.message || 'Modifications enregistrées avec succès !');
+        form.classList.remove('was-validated');
+      } catch (err) {
+        alert(err.message || 'Impossible de mettre à jour l’élève.');
+      }
+    });
+
+    window.addEventListener('load', async () => {
+      await chargerClasses();
+      await chargerEleve();
     });
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

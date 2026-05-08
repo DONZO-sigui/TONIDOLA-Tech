@@ -237,10 +237,10 @@
         if (!data.success) throw new Error(data.message || 'Erreur inconnue');
 
         tousLesProfs = data.professeurs || [];
-        localStorage.setItem('profs', JSON.stringify(tousLesProfs));
       } catch (err) {
-        console.error('Erreur chargement profs, fallback localStorage:', err);
-        tousLesProfs = JSON.parse(localStorage.getItem('profs')) || [];
+        console.error('Erreur chargement profs :', err);
+        tousLesProfs = [];
+        alert('Impossible de charger les professeurs.');
       }
       afficherProfs(tousLesProfs);
 

@@ -528,26 +528,24 @@
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
 
-    // Stats depuis API ou localStorage
+    // Stats depuis l’API
     async function chargerStats() {
       try {
         const [e, p, m] = await Promise.all([
-          fetch(`${API}/api/eleves`).then(r => r.json()).catch(() => ({ eleves: JSON.parse(localStorage.getItem('eleves')) || [] })),
-          fetch(`${API}/api/professeurs`).then(r => r.json()).catch(() => ({ professeurs: JSON.parse(localStorage.getItem('profs')) || [] })),
-          fetch(`${API}/api/matieres`).then(r => r.json()).catch(() => ({ matieres: JSON.parse(localStorage.getItem('matieres')) || [] }))
+          fetch(`${API}/api/eleves`).then(r => r.ok ? r.json() : { eleves: [] }),
+          fetch(`${API}/api/professeurs`).then(r => r.ok ? r.json() : { professeurs: [] }),
+          fetch(`${API}/api/matieres`).then(r => r.ok ? r.json() : { matieres: [] })
         ]);
+
         animCount('totalEleves',   (e.eleves   || []).length);
         animCount('totalProfs',    (p.professeurs || []).length);
         animCount('totalMatieres', (m.matieres || []).length);
         animCount('joursFeries',   9);
-      } catch {
-        // Fallback vers localStorage
-        const eleves = JSON.parse(localStorage.getItem('eleves')) || [];
-        const profs = JSON.parse(localStorage.getItem('profs')) || [];
-        const matieres = JSON.parse(localStorage.getItem('matieres')) || [];
-        animCount('totalEleves', eleves.length);
-        animCount('totalProfs', profs.length);
-        animCount('totalMatieres', matieres.length);
+      } catch (err) {
+        console.error('Erreur chargement stats :', err);
+        animCount('totalEleves', 0);
+        animCount('totalProfs', 0);
+        animCount('totalMatieres', 0);
         animCount('joursFeries', 9);
       }
     }

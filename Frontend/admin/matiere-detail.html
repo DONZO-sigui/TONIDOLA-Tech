@@ -191,57 +191,7 @@
       document.getElementById('sidebar').classList.toggle('active');
     });
 
-    // Données fictives des matières (simulation de base de données)
-    const matieres = {
-      "M001": {
-        nom: "Mathématiques",
-        code: "MATH",
-        coef: 4,
-        prof: "Mamadou Diallo",
-        classes: ["6ème A", "Terminale S1"],
-        nbEleves: 83,
-        description: "Enseignement des mathématiques du collège et lycée. Inclut algèbre, géométrie, probabilités, statistiques et analyse.",
-        image: "https://via.placeholder.com/180x180/0d6efd/ffffff?text=Maths",
-        appreciation: "Matière fondamentale avec un excellent taux de réussite global (82 %). Les élèves apprécient particulièrement les démonstrations et les exercices corrigés en classe.",
-        historique: [
-          "2025-2026 : 6ème A et Terminale S1",
-          "2024-2025 : 5ème A et Terminale S1",
-          "2023-2024 : 4ème B et 3ème A"
-        ]
-      },
-      "M002": {
-        nom: "SVT",
-        code: "SVT",
-        coef: 2,
-        prof: "Fatoumata Camara",
-        classes: ["5ème B"],
-        nbEleves: 32,
-        description: "Sciences de la Vie et de la Terre. Biologie, géologie, écologie, santé et environnement.",
-        image: "https://via.placeholder.com/180x180/198754/ffffff?text=SVT",
-        appreciation: "Matière très appréciée grâce aux travaux pratiques et aux sorties terrain. Taux de réussite élevé (88 %).",
-        historique: [
-          "2025-2026 : 5ème B",
-          "2024-2025 : 6ème B",
-          "2023-2024 : 5ème A"
-        ]
-      },
-      "M003": {
-        nom: "Physique-Chimie",
-        code: "PC",
-        coef: 5,
-        prof: "Alpha Bah",
-        classes: ["Terminale S1"],
-        nbEleves: 45,
-        description: "Physique et Chimie. Mécanique, électricité, optique, chimie organique et inorganique.",
-        image: "https://via.placeholder.com/180x180/ffc107/000000?text=Phys-Chim",
-        appreciation: "Matière exigeante mais très bien suivie. Moyenne élevée grâce à un enseignement rigoureux et pratique.",
-        historique: [
-          "2025-2026 : Terminale S1",
-          "2024-2025 : Terminale S2"
-        ]
-      }
-      // Ajoute d’autres matières ici si besoin
-    };
+    const API = 'http://localhost:3000';
 
     // Lire l’ID depuis l’URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -250,78 +200,95 @@
     const titre = document.getElementById('titreMatiere');
     const contenu = document.getElementById('contenuMatiere');
 
-    if (id && matieres[id]) {
-      const mat = matieres[id];
+    async function afficherMatiere(idMatiere) {
+      try {
+        const res = await fetch(`${API}/api/matieres/${encodeURIComponent(idMatiere)}`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success || !data.matiere) throw new Error(data.message || 'Matière introuvable');
 
-      titre.textContent = `Détails de la matière : ${mat.nom}`;
+        const mat = data.matiere;
+        titre.textContent = `Détails de la matière : ${mat.nom || '...'} `;
 
-      // Générer les classes
-      const classesHTML = mat.classes.map(cls => `<li class="list-group-item">${cls}</li>`).join('');
+        const classesHTML = (mat.classes || []).map(cls => `<li class="list-group-item">${cls}</li>`).join('');
+        const historiqueHTML = (mat.historique || []).map(h => `<li class="list-group-item">${h}</li>`).join('');
 
-      // Générer l’historique
-      const historiqueHTML = mat.historique.map(h => `<li class="list-group-item">${h}</li>`).join('');
+        contenu.innerHTML = `
+          <div class="col-lg-4">
+            <div class="card h-100">
+              <div class="card-header">Informations générales</div>
+              <div class="card-body text-center">
+                <img src="${mat.image || 'https://via.placeholder.com/180x180/0d6efd/ffffff?text=Matière'}" alt="Illustration ${mat.nom || ''}" class="image-matiere mb-3">
+                <h5>${mat.nom || 'N/A'}</h5>
+                <p class="text-muted">Code : ${mat.code || 'N/A'}</p>
 
-      contenu.innerHTML = `
-        <div class="col-lg-4">
-          <div class="card h-100">
-            <div class="card-header">Informations générales</div>
-            <div class="card-body text-center">
-              <img src="${mat.image}" alt="Illustration ${mat.nom}" class="image-matiere mb-3">
-              <h5>${mat.nom}</h5>
-              <p class="text-muted">Code : ${mat.code}</p>
+                <div class="mt-4 text-start">
+                  <p><span class="info-label">Coefficient :</span> 
+                    <span class="badge bg-primary badge-coef">${mat.coef || 'N/A'}</span>
+                  </p>
+                  <p><span class="info-label">Professeur responsable :</span> ${mat.prof || 'N/A'}</p>
+                  <p><span class="info-label">Classes concernées :</span></p>
+                  <ul class="list-group list-group-flush mb-3">
+                    ${classesHTML}
+                  </ul>
+                  <p><span class="info-label">Nombre d’élèves concernés :</span> ${mat.nbEleves || 'N/A'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
 
-              <div class="mt-4 text-start">
-                <p><span class="info-label">Coefficient :</span> 
-                  <span class="badge bg-primary badge-coef">${mat.coef}</span>
-                </p>
-                <p><span class="info-label">Professeur responsable :</span> ${mat.prof}</p>
-                <p><span class="info-label">Classes concernées :</span></p>
-                <ul class="list-group list-group-flush mb-3">
-                  ${classesHTML}
+          <div class="col-lg-8">
+            <div class="card">
+              <div class="card-header">Description & Programme</div>
+              <div class="card-body">
+                <p>${mat.description || ''}</p>
+              </div>
+            </div>
+
+            <div class="card mt-4">
+              <div class="card-header">Appréciations globales</div>
+              <div class="card-body">
+                <div class="alert alert-info">
+                  ${mat.appreciation || 'Pas d’appréciation disponible.'}
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-4">
+              <div class="card-header">Historique d’enseignement</div>
+              <div class="card-body">
+                <ul class="list-group">
+                  ${historiqueHTML}
                 </ul>
-                <p><span class="info-label">Nombre d’élèves concernés :</span> ${mat.nbEleves}</p>
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="col-lg-8">
-          <div class="card">
-            <div class="card-header">Description & Programme</div>
-            <div class="card-body">
-              <p>${mat.description}</p>
+        `;
+      } catch (err) {
+        titre.textContent = 'Matière non trouvée';
+        contenu.innerHTML = `
+          <div class="col-12">
+            <div class="alert alert-danger">
+              ${err.message || "Aucune matière trouvée avec l'identifiant fourni."}
             </div>
           </div>
+        `;
+      }
+    }
 
-          <div class="card mt-4">
-            <div class="card-header">Appréciations globales</div>
-            <div class="card-body">
-              <div class="alert alert-info">
-                ${mat.appreciation}
-              </div>
-            </div>
-          </div>
-
-          <div class="card mt-4">
-            <div class="card-header">Historique d’enseignement</div>
-            <div class="card-body">
-              <ul class="list-group">
-                ${historiqueHTML}
-              </ul>
-            </div>
-          </div>
-        </div>
-      `;
+    if (id) {
+      afficherMatiere(id);
     } else {
-      titre.textContent = "Matière non trouvée";
+      titre.textContent = 'Matière non trouvée';
       contenu.innerHTML = `
         <div class="col-12">
           <div class="alert alert-danger">
-            Aucune matière trouvée avec l'identifiant fourni.
+            Aucun identifiant de matière fourni dans l’URL.
           </div>
         </div>
       `;
     }
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

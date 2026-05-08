@@ -42,6 +42,27 @@ router.post('/', async (req, res) => {
   }
 });
 
+// GET /api/matieres/:id
+router.get('/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await pool.query(`
+      SELECT id_matiere, code, nom, coefficient, description
+      FROM matieres
+      WHERE id_matiere = $1
+    `, [id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Matière non trouvée' });
+    }
+
+    res.json({ success: true, matiere: result.rows[0] });
+  } catch (err) {
+    console.error('Erreur GET matiere :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 // PUT /api/matieres/:id
 router.put('/:id', async (req, res) => {
   const { id } = req.params;

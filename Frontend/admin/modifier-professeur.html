@@ -302,9 +302,35 @@
       }
     });
 
-    // Validation + simulation enregistrement
+    const API = 'http://localhost:3000';
     const form = document.getElementById('modifierProfForm');
-    form.addEventListener('submit', function(e) {
+    const idProf = new URLSearchParams(window.location.search).get('id');
+
+    async function chargerProf() {
+      if (!idProf) return;
+      try {
+        const res = await fetch(`${API}/api/professeurs/${encodeURIComponent(idProf)}`);
+        if (!res.ok) throw new Error('Professeur introuvable');
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        const prof = data.professeur;
+        document.getElementById('idProf').value = prof.id_professeur || idProf;
+        document.getElementById('nom').value = prof.nom || '';
+        document.getElementById('prenom').value = prof.prenom || '';
+        document.getElementById('dateNaissance').value = prof.date_naissance || '';
+        document.getElementById('matiere').value = prof.matiere_principale || '';
+        document.getElementById('telephone').value = prof.telephone || '';
+        document.getElementById('email').value = prof.email || '';
+        document.getElementById('statut').value = prof.statut || 'Actif';
+        document.querySelector('h2')?.textContent = `Modifier le professeur : ${prof.prenom || ''} ${prof.nom || ''}`;
+      } catch (err) {
+        console.error(err);
+        alert(err.message || 'Impossible de charger le professeur');
+      }
+    }
+
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
       if (!form.checkValidity()) {
         e.stopPropagation();
@@ -312,9 +338,40 @@
         return;
       }
 
-      alert("Modifications du professeur enregistrées avec succès ! (simulation - dans la vraie version, cela mettrait à jour la base de données)");
-      // Ici plus tard : envoyer les données au backend via fetch()
+      const idProfValue = idProf || document.getElementById('idProf')?.value.trim();
+      const payload = {
+        nom: document.getElementById('nom').value.trim(),
+        prenom: document.getElementById('prenom').value.trim(),
+        date_naissance: document.getElementById('dateNaissance').value,
+        matiere_principale: document.getElementById('matiere').value,
+        telephone: document.getElementById('telephone').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        classes: document.getElementById('classes').value.split(',').map(c => c.trim()).filter(Boolean),
+        date_embauche: document.getElementById('embauche').value,
+        statut: document.getElementById('statut').value
+      };
+
+      try {
+        const res = await fetch(`${API}/api/professeurs/${encodeURIComponent(idProfValue)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Erreur lors de la mise à jour du professeur');
+        }
+
+        alert(data.message || 'Modifications du professeur enregistrées avec succès !');
+        form.classList.remove('was-validated');
+      } catch (err) {
+        alert(err.message || 'Impossible de mettre à jour le professeur.');
+      }
     });
+
+    window.addEventListener('load', chargerProf);
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

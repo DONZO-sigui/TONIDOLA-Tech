@@ -65,10 +65,10 @@
           </div>
           <div class="col-md-6">
             <label class="form-label">Trimestre</label>
-            <select class="form-select form-select-lg">
-              <option>1ᵉʳ Trimestre</option>
-              <option>2ᵉ Trimestre</option>
-              <option>3ᵉ Trimestre</option>
+            <select id="trimestreSelect" class="form-select form-select-lg">
+              <option value="1">1ᵉʳ Trimestre</option>
+              <option value="2">2ᵉ Trimestre</option>
+              <option value="3">3ᵉ Trimestre</option>
             </select>
           </div>
         </div>
@@ -80,7 +80,7 @@
 
     <!-- Liste des élèves + formulaire de saisie -->
     <div class="card" id="saisieSection" style="display:none;">
-      <div class="card-header">Saisie des notes - <span id="classeNom">6ème A</span></div>
+      <div class="card-header">Saisie des notes - <span id="classeNom">6ème A</span> - Trimestre <span id="classeLabel">1</span></div>
       <div class="card-body">
         <div class="table-responsive">
           <table class="table table-hover table-bordered">
@@ -102,6 +102,7 @@
           <button class="btn btn-success btn-lg px-5 me-3" onclick="enregistrerNotes()">Enregistrer les notes</button>
           <a href="dashboard.html" class="btn btn-outline-secondary btn-lg px-5">Retour</a>
         </div>
+        <div id="saveMessage" class="alert alert-success mt-4 d-none" role="alert"></div>
       </div>
     </div>
 
@@ -110,59 +111,154 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    // Données fictives des élèves (simulées)
-    const elevesParClasse = {
-      "6A": [
-        { numero: 1, nom: "Camara Aïssatou", note: "", appreciation: "" },
-        { numero: 2, nom: "Bah Mohamed", note: "9.75", appreciation: "Doit progresser" },
-        { numero: 3, nom: "Diallo Fatoumata", note: "16.0", appreciation: "Excellent travail" }
-      ],
-      "5B": [
-        { numero: 1, nom: "Sow Mariama", note: "13.5", appreciation: "Bon niveau" },
-        { numero: 2, nom: "Traoré Ibrahim", note: "10.0", appreciation: "Effort à maintenir" }
-      ],
-      "TS1": [
-        { numero: 1, nom: "Barry Alpha", note: "15.0", appreciation: "Très bon" }
-      ]
-    };
+    const API = 'http://localhost:3000';
+    let classesDisponibles = [];
+    let elevesParClasse = [];
 
-    function chargerEleves() {
-      const classe = document.getElementById("classeSelect").value;
-      if (!classe) {
-        alert("Veuillez sélectionner une classe.");
+    function getQueryParam(name) {
+      return new URLSearchParams(window.location.search).get(name);
+    }
+
+    function setSaveMessage(message, isError = false) {
+      const msg = document.getElementById('saveMessage');
+      if (!msg) return;
+      msg.textContent = message;
+      msg.classList.toggle('alert-danger', isError);
+      msg.classList.toggle('alert-success', !isError);
+      msg.classList.remove('d-none');
+      if (!isError) {
+        setTimeout(() => msg.classList.add('d-none'), 4000);
+      }
+    }
+
+    async function chargerClasses() {
+      try {
+        const res = await fetch(`${API}/api/prof/classes`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        classesDisponibles = data.classes || [];
+      } catch (err) {
+        console.error('Impossible de charger les classes :', err);
+        alert('Impossible de charger les classes. Vérifiez le backend.');
         return;
       }
 
-      document.getElementById("classeNom").textContent = classe === "6A" ? "6ème A - Mathématiques" :
-                                                        classe === "5B" ? "5ème B - SVT" :
-                                                        "Terminale S1 - Physique";
+      const select = document.getElementById('classeSelect');
+      select.innerHTML = '<option value="">-- Sélectionnez une classe --</option>';
+      classesDisponibles.forEach(classe => {
+        const option = document.createElement('option');
+        option.value = classe.id_classe;
+        option.textContent = classe.nom;
+        select.appendChild(option);
+      });
+    }
 
-      const tableBody = document.getElementById("elevesTable");
-      tableBody.innerHTML = "";
+    async function chargerEleves() {
+      const classeId = document.getElementById('classeSelect').value;
+      if (!classeId) {
+        alert('Veuillez sélectionner une classe.');
+        return;
+      }
 
-      const eleves = elevesParClasse[classe] || [];
-      eleves.forEach((eleve, index) => {
-        const row = document.createElement("tr");
+      const trimestre = document.getElementById('trimestreSelect').value || '1';
+      const classeData = classesDisponibles.find(c => String(c.id_classe) === classeId);
+      if (!classeData) {
+        alert('Classe introuvable.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/api/eleves`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Erreur de récupération');
+        elevesParClasse = data.eleves.filter(e => String(e.id_classe) === classeId);
+      } catch (err) {
+        console.error('Erreur chargement élèves :', err);
+        alert('Impossible de charger les élèves.');
+        return;
+      }
+
+      document.getElementById('classeNom').textContent = classeData.nom;
+      document.getElementById('classeLabel').textContent = `Trimestre ${trimestre}`;
+
+      const tableBody = document.getElementById('elevesTable');
+      tableBody.innerHTML = '';
+
+      if (elevesParClasse.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4">Aucun élève trouvé pour cette classe.</td></tr>';
+        document.getElementById('saisieSection').style.display = 'block';
+        return;
+      }
+
+      elevesParClasse.forEach((eleve, index) => {
+        const row = document.createElement('tr');
+        row.dataset.idEleve = eleve.id_eleve;
         row.innerHTML = `
-          <td>${eleve.numero}</td>
-          <td>${eleve.nom}</td>
+          <td>${index + 1}</td>
+          <td>${eleve.prenom || ''} ${eleve.nom || ''}</td>
           <td class="text-center">
-            <input type="number" step="0.25" min="0" max="20" class="form-control text-center" value="${eleve.note}" placeholder="Note">
+            <input type="number" step="0.25" min="0" max="20" class="form-control text-center note-input" value="${eleve.note || ''}" placeholder="Note">
           </td>
           <td>
-            <input type="text" class="form-control" value="${eleve.appreciation}" placeholder="Appréciation...">
+            <input type="text" class="form-control appreciation-input" value="${eleve.appreciation || ''}" placeholder="Appréciation...">
           </td>
         `;
         tableBody.appendChild(row);
       });
 
-      document.getElementById("saisieSection").style.display = "block";
+      document.getElementById('saisieSection').style.display = 'block';
     }
 
-    function enregistrerNotes() {
-      alert("Notes enregistrées avec succès ! (simulation - dans la vraie version, cela irait en base de données)");
-      // Plus tard : envoyer les données au backend via fetch/AJAX
+    async function enregistrerNotes() {
+      const classeId = document.getElementById('classeSelect').value;
+      const trimestre = document.getElementById('trimestreSelect').value || '1';
+      if (!classeId) return;
+
+      const rows = Array.from(document.querySelectorAll('#elevesTable tr'));
+      const notes = rows.map(row => {
+        return {
+          id_eleve: Number(row.dataset.idEleve),
+          trimestre,
+          note: row.querySelector('.note-input')?.value.trim() || null,
+          appreciation: row.querySelector('.appreciation-input')?.value.trim() || null
+        };
+      });
+
+      try {
+        const res = await fetch(`${API}/api/notes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes })
+        });
+
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Impossible d’enregistrer les notes');
+
+        setSaveMessage(`Notes enregistrées pour ${document.getElementById('classeNom').textContent} — Trimestre ${trimestre}`);
+      } catch (err) {
+        console.error('Erreur enregistrement notes :', err);
+        setSaveMessage('Impossible d’enregistrer les notes. Vérifiez le backend.', true);
+      }
     }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await chargerClasses();
+
+      const initialClasse = getQueryParam('classe');
+      const initialTrimestre = getQueryParam('trimestre');
+      if (initialClasse) {
+        const select = document.getElementById('classeSelect');
+        if (select) select.value = initialClasse;
+      }
+      if (initialTrimestre && ['1','2','3'].includes(initialTrimestre)) {
+        document.getElementById('trimestreSelect').value = initialTrimestre;
+      }
+      if (initialClasse) {
+        chargerEleves();
+      }
+    });
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

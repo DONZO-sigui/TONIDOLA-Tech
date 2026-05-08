@@ -276,19 +276,15 @@
     // ──────────────────────────────
     async function chargerStats() {
       try {
-        // Simulation ou vrai appel API
         const res = await fetch(`${API}/api/stats/globales`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
         const data = await res.json();
 
-        const stats = data || {
-          totalEleves: 245,
-          totalProfs: 32,
-          totalMatieres: 45,
-          totalClasses: 18,
-          tauxReussite: 78,
-          absencesTotales: 1240
-        };
+        if (!data.success) {
+          throw new Error(data.message || 'Impossible de charger les statistiques');
+        }
 
+        const stats = data;
         const cards = document.getElementById('statsCards');
         cards.innerHTML = '';
 
@@ -297,7 +293,7 @@
           { icon: 'fa-chalkboard-teacher', value: stats.totalProfs, label: 'Total Professeurs', color: 'text-success' },
           { icon: 'fa-book-open', value: stats.totalMatieres, label: 'Total Matières', color: 'text-info' },
           { icon: 'fa-users-rectangle', value: stats.totalClasses, label: 'Total Classes', color: 'text-warning' },
-          { icon: 'fa-percentage', value: stats.tauxReussite + '%', label: 'Taux de réussite', color: 'text-primary' },
+          { icon: 'fa-percentage', value: `${stats.tauxReussite}%`, label: 'Taux de réussite', color: 'text-primary' },
           { icon: 'fa-calendar-xmark', value: stats.absencesTotales, label: 'Absences totales', color: 'text-danger' }
         ];
 
@@ -315,9 +311,10 @@
 
         // Lancer les graphiques après chargement stats
         chargerGraphiques();
-
       } catch (err) {
-        console.error(err);
+        console.error('Erreur chargement stats :', err);
+        const cards = document.getElementById('statsCards');
+        cards.innerHTML = '<div class="col-12"><div class="alert alert-danger">Impossible de charger les statistiques globales.</div></div>';
       }
     }
 
@@ -372,24 +369,26 @@
     }
 
     // ──────────────────────────────
-    // 3. Analyse IA (simulation ou appel réel)
+    // 3. Analyse IA
     // ──────────────────────────────
     async function genererAnalyseIA() {
       const insight = document.getElementById('iaInsight');
       insight.innerHTML = '<i class="fas fa-brain fa-spin me-2"></i> Analyse IA en cours...';
 
-      // Simulation IA (remplace par vrai appel si tu as une API Grok/OpenAI/etc.)
-      setTimeout(() => {
-        const analyses = [
-          "La Terminale S1 domine cette année avec une moyenne de 15.1 et un taux de réussite de 92%. Félicitations !",
-          "Les 6ème C et 5ème C ont les moyennes les plus faibles (9.8 et 10.2). Une remédiation ciblée est recommandée.",
-          "Le taux de réussite global est de 78% — en légère hausse de 3% par rapport à l’année dernière.",
-          "Les absences sont concentrées en 6ème et 5ème. Une sensibilisation aux parents pourrait être efficace."
-        ];
+      try {
+        const res = await fetch(`${API}/api/ia/analyse`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
 
-        const randomInsight = analyses[Math.floor(Math.random() * analyses.length)];
-        insight.textContent = randomInsight;
-      }, 1800);
+        if (!data.success) {
+          throw new Error(data.message || 'Erreur analyse IA');
+        }
+
+        insight.textContent = data.analyse || 'Aucune analyse disponible.';
+      } catch (err) {
+        console.error('Erreur analyse IA :', err);
+        insight.textContent = 'Impossible de générer l’analyse IA pour le moment.';
+      }
     }
 
     document.getElementById('btnNouvelleAnalyse')?.addEventListener('click', genererAnalyseIA);
@@ -400,5 +399,6 @@
       genererAnalyseIA(); // Lance une première analyse IA
     });
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

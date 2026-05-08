@@ -124,6 +124,84 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/eleves/:id - Récupérer un élève
+router.get('/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await pool.query(`
+      SELECT 
+        e.id_eleve,
+        e.matricule,
+        e.date_naissance,
+        e.sexe,
+        u.nom,
+        u.prenom,
+        u.email,
+        c.id_classe,
+        c.nom AS classe
+      FROM eleves e
+      JOIN utilisateurs u ON u.id_utilisateur = e.id_utilisateur
+      LEFT JOIN inscriptions i ON i.id_eleve = e.id_eleve
+      LEFT JOIN classes c ON c.id_classe = i.id_classe
+      WHERE e.id_eleve = $1
+    `, [id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Élève non trouvé' });
+    }
+
+    res.json({ success: true, eleve: result.rows[0] });
+  } catch (err) {
+    console.error('Erreur GET élève :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
+// PUT /api/eleves/:id - Mettre à jour un élève
+router.put('/:id', async (req, res) => {
+  const { id } = req.params;
+  const { nom, prenom, dateNaissance, sexe, id_classe, email } = req.body;
+
+  if (!nom || !prenom) {
+    return res.status(400).json({ success: false, message: 'nom et prenom sont obligatoires' });
+  }
+
+  try {
+    const eleveResult = await pool.query(
+      'SELECT id_utilisateur FROM eleves WHERE id_eleve = $1',
+      [id]
+    );
+
+    if (eleveResult.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Élève non trouvé' });
+    }
+
+    const idUtilisateur = eleveResult.rows[0].id_utilisateur;
+
+    await pool.query(
+      `UPDATE utilisateurs SET nom = $1, prenom = $2, email = $3 WHERE id_utilisateur = $4`,
+      [nom.trim(), prenom.trim(), email || null, idUtilisateur]
+    );
+
+    await pool.query(
+      `UPDATE eleves SET date_naissance = $1, sexe = $2 WHERE id_eleve = $3`,
+      [dateNaissance || null, sexe || null, id]
+    );
+
+    if (id_classe) {
+      await pool.query(
+        `UPDATE inscriptions SET id_classe = $1 WHERE id_eleve = $2`,
+        [id_classe, id]
+      );
+    }
+
+    res.json({ success: true, message: 'Élève mis à jour avec succès' });
+  } catch (err) {
+    console.error('Erreur PUT élève :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 // DELETE /api/eleves/:id - Supprimer un élève
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;

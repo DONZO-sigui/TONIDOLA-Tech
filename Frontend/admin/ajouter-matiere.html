@@ -190,22 +190,29 @@
   <script src="../sidebar.js"></script>
 
   <script>
-    // Charger les professeurs depuis localStorage
-    function chargerProfesseurs() {
-      const profSelect = document.getElementById('prof');
-      const profs = JSON.parse(localStorage.getItem('profs')) || [
-        { id: 1, nom: 'Mamadou Diallo' },
-        { id: 2, nom: 'Fatoumata Camara' },
-        { id: 3, nom: 'Alpha Bah' },
-        { id: 4, nom: 'Mariam Sow' }
-      ];
-      
-      profs.forEach(prof => {
-        const option = document.createElement('option');
-        option.value = prof.nom;
-        option.textContent = prof.nom;
-        profSelect.appendChild(option);
-      });
+    const API = 'http://localhost:3000';
+    const profSelect = document.getElementById('prof');
+    const form = document.getElementById('ajoutMatiereForm');
+    const btnEnregistrer = document.getElementById('btnEnregistrer');
+
+    async function chargerProfesseurs() {
+      try {
+        const res = await fetch(`${API}/api/professeurs`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Erreur de chargement');
+
+        profSelect.innerHTML = '<option value="">Choisir</option>';
+        data.professeurs.forEach(prof => {
+          const option = document.createElement('option');
+          option.value = prof.nom;
+          option.textContent = `${prof.prenom} ${prof.nom}`;
+          profSelect.appendChild(option);
+        });
+      } catch (err) {
+        console.error('Impossible de charger les professeurs :', err);
+        alert('Impossible de charger la liste des professeurs. Vérifiez le backend.');
+      }
     }
 
     // Aperçu image en direct
@@ -220,14 +227,9 @@
       }
     });
 
-    // Validation avancée en temps réel
-    const form = document.getElementById('ajoutMatiereForm');
-    const btnEnregistrer = document.getElementById('btnEnregistrer');
-
     function validerFormulaire() {
       let valide = true;
 
-      // Code matière
       const code = document.getElementById('code');
       const errCode = document.getElementById('errCode');
       if (!/^[A-Z0-9]{3,8}$/.test(code.value.trim())) {
@@ -239,7 +241,6 @@
         errCode.style.display = 'none';
       }
 
-      // Nom
       const nom = document.getElementById('nom');
       const errNom = document.getElementById('errNom');
       if (nom.value.trim().length < 3) {
@@ -251,7 +252,6 @@
         errNom.style.display = 'none';
       }
 
-      // Coefficient
       const coef = document.getElementById('coef');
       const errCoef = document.getElementById('errCoef');
       if (!coef.value) {
@@ -263,7 +263,6 @@
         errCoef.style.display = 'none';
       }
 
-      // Professeur
       const prof = document.getElementById('prof');
       const errProf = document.getElementById('errProf');
       if (!prof.value) {
@@ -275,7 +274,6 @@
         errProf.style.display = 'none';
       }
 
-      // Classes
       const classes = document.getElementById('classes');
       const errClasses = document.getElementById('errClasses');
       const classesVal = classes.value.trim();
@@ -288,7 +286,6 @@
         errClasses.style.display = 'none';
       }
 
-      // Description (optionnelle mais min 20 si remplie)
       const description = document.getElementById('description');
       const errDescription = document.getElementById('errDescription');
       const descVal = description.value.trim();
@@ -301,69 +298,52 @@
         errDescription.style.display = 'none';
       }
 
-      // Activer / désactiver le bouton
       btnEnregistrer.disabled = !valide;
     }
 
-    // Événements de validation en temps réel
     ['input', 'change'].forEach(event => {
       form.querySelectorAll('input, select, textarea').forEach(field => {
         field.addEventListener(event, validerFormulaire);
       });
     });
 
-    // Sauvegarder dans localStorage
-    function sauvegarderMatiere(data) {
-      const matieres = JSON.parse(localStorage.getItem('matieres')) || [];
-      matieres.push({
-        id: Date.now(),
-        ...data,
-        dateCreation: new Date().toISOString()
-      });
-      localStorage.setItem('matieres', JSON.stringify(matieres));
-    }
-
-    // Validation finale à la soumission
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
       validerFormulaire();
 
       if (btnEnregistrer.disabled) {
-        alert("Veuillez corriger les erreurs avant d'enregistrer.");
+        alert('Veuillez corriger les erreurs avant d’enregistrer.');
         return;
       }
 
-      const matiereData = {
-        code: document.getElementById('code').value,
-        nom: document.getElementById('nom').value,
+      const payload = {
+        code: document.getElementById('code').value.trim(),
+        nom: document.getElementById('nom').value.trim(),
         coefficient: document.getElementById('coef').value,
-        professeur: document.getElementById('prof').value,
-        classes: document.getElementById('classes').value,
-        description: document.getElementById('description').value
+        description: document.getElementById('description').value.trim() || null
       };
 
-      // Sauvegarder dans localStorage
-      sauvegarderMatiere(matiereData);
+      try {
+        const res = await fetch(`${API}/api/matieres`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
 
-      // Message de succès
-      alert("Matière ajoutée avec succès !\n\n" +
-            "Code : " + matiereData.code + "\n" +
-            "Nom : " + matiereData.nom + "\n" +
-            "Coefficient : " + matiereData.coefficient + "\n" +
-            "Professeur : " + matiereData.professeur + "\n" +
-            "Classes : " + matiereData.classes);
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Erreur serveur');
 
-      form.reset();
-      document.getElementById('imagePreview').src = "https://via.placeholder.com/180?text=Matière";
-      btnEnregistrer.disabled = true;
-      
-      // Redirection vers la liste des matières
-      setTimeout(() => {
-        window.location.href = 'matieres.html';
-      }, 500);
+        alert(`Matière ajoutée avec succès : ${payload.nom}`);
+        form.reset();
+        document.getElementById('imagePreview').src = 'https://via.placeholder.com/180?text=Matière';
+        btnEnregistrer.disabled = true;
+        setTimeout(() => window.location.href = 'matieres.html', 500);
+      } catch (err) {
+        console.error('Erreur ajout matière :', err);
+        alert('Impossible de créer la matière : ' + err.message);
+      }
     });
 
-    // Validation initiale au chargement
     chargerProfesseurs();
     validerFormulaire();
   </script>

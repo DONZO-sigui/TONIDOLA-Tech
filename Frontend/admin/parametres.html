@@ -320,9 +320,10 @@
       }
     });
 
-    // Validation + simulation enregistrement
+    // Validation + enregistrement via API
+    const API = 'http://localhost:3000';
     const form = document.querySelector('form');
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
       if (!form.checkValidity()) {
         e.stopPropagation();
@@ -330,9 +331,28 @@
         return;
       }
 
-      alert("Paramètres enregistrés avec succès ! (simulation - dans la vraie version, cela irait en base de données)");
-      form.classList.remove('was-validated');
+      const formData = new FormData(form);
+      const settingsPayload = Object.fromEntries(formData.entries());
+
+      try {
+        const res = await fetch(`${API}/api/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(settingsPayload)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Erreur lors de l’enregistrement des paramètres');
+        }
+
+        alert(data.message || 'Paramètres enregistrés avec succès !');
+        form.classList.remove('was-validated');
+      } catch (err) {
+        alert(err.message || 'Impossible d’enregistrer les paramètres.');
+      }
     });
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

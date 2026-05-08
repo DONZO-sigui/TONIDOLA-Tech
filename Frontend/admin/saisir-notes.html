@@ -205,6 +205,7 @@
       document.getElementById('sidebar').classList.toggle('active');
     });
 
+    const API = 'http://localhost:3000';
     const classeSelect = document.getElementById('classeSelect');
     const trimestreSelect = document.getElementById('trimestreSelect');
     const elevesContainer = document.getElementById('elevesContainer');
@@ -216,7 +217,7 @@
     // Charger les classes du professeur
     async function chargerClasses() {
       try {
-        const res = await fetch('http://localhost:3000/api/prof/classes'); // À créer dans backend
+        const res = await fetch(`${API}/api/notes/classes`);
         if (!res.ok) throw new Error('Erreur chargement classes');
 
         const data = await res.json();
@@ -247,7 +248,7 @@
       elevesContainer.innerHTML = '<p class="text-center">Chargement des élèves...</p>';
 
       try {
-        const res = await fetch(`http://localhost:3000/api/classes/${classeId}/eleves`);
+        const res = await fetch(`${API}/api/classes/${classeId}/eleves`);
         if (!res.ok) throw new Error('Erreur');
 
         const data = await res.json();
@@ -382,5 +383,6 @@
     // Charger les classes au démarrage
     chargerClasses();
   </script>
+  <script src="../sidebar.js"></script>
 </body>
 </html>

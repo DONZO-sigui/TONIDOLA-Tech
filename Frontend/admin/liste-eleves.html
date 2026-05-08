@@ -118,11 +118,7 @@
                     <div class="col-md-6">
                       <label for="classe" class="form-label">Classe actuelle *</label>
                       <select class="form-select" id="classe" required>
-                        <option value="">Choisir</option>
-                        <option value="6A">6ème A</option>
-                        <option value="6B">6ème B</option>
-                        <option value="5B">5ème B</option>
-                        <option value="TS1">Terminale S1</option>
+                        <option value="">Chargement des classes...</option>
                       </select>
                       <div class="invalid-feedback-custom" id="errClasse">Obligatoire</div>
                     </div>
@@ -178,6 +174,26 @@
     const API = 'http://localhost:3000';
     let tousLesEleves = [];
 
+    async function chargerClasses() {
+      const select = document.getElementById('classe');
+      select.innerHTML = '<option value="">Chargement des classes...</option>';
+      try {
+        const res = await fetch(`${API}/api/classes`);
+        if (!res.ok) throw new Error(`Erreur ${res.status}`);
+        const data = await res.json();
+        select.innerHTML = '<option value="">Choisir</option>';
+        (data.classes || []).forEach(classe => {
+          const option = document.createElement('option');
+          option.value = classe.id_classe;
+          option.textContent = classe.nom;
+          select.appendChild(option);
+        });
+      } catch (err) {
+        console.error('Impossible de charger les classes :', err);
+        select.innerHTML = '<option value="">Impossible de charger</option>';
+      }
+    }
+
     async function chargerEleves() {
       const tbody = document.getElementById('listeElevesBody');
       tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chargement...</td></tr>';
@@ -188,11 +204,12 @@
         const data = await res.json();
         if (!data.success) throw new Error(data.message || 'Erreur inconnue');
         tousLesEleves = data.eleves || [];
-        localStorage.setItem('eleves', JSON.stringify(tousLesEleves));
       } catch (err) {
-        console.error('Erreur fetch, fallback localStorage:', err);
-        tousLesEleves = JSON.parse(localStorage.getItem('eleves')) || [];
+        console.error('Erreur fetch élèves :', err);
+        tousLesEleves = [];
+        alert('Impossible de charger la liste des élèves.');
       }
+
       afficherEleves(tousLesEleves);
       document.getElementById('totalEleves').textContent = `${tousLesEleves.length} élèves inscrits`;
     }
@@ -211,32 +228,37 @@
           <td>${eleve.prenom || ''} ${eleve.nom || ''}</td>
           <td>${eleve.classe || '—'}</td>
           <td>${eleve.sexe || '—'}</td>
-          <td>${eleve.date_naissance || eleve.dateNaissance || '—'}</td>
+          <td>${eleve.date_naissance || '—'}</td>
           <td><span class="text-muted">—</span></td>
           <td>
-            <button class="btn btn-sm btn-outline-primary me-1" title="Voir"><i class="fas fa-eye"></i></button>
-            <button class="btn btn-sm btn-outline-warning me-1" title="Modifier"><i class="fas fa-edit"></i></button>
-            <button class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="supprimerEleve('${eleve._id || eleve.matricule}')"><i class="fas fa-trash"></i></button>
+            <button class="btn btn-sm btn-outline-primary me-1" title="Voir" onclick="voirEleve(${eleve.id_eleve})"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-sm btn-outline-warning me-1" title="Modifier" onclick="window.location.href='modifier-eleve.html?id=${eleve.id_eleve}'"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="supprimerEleve(${eleve.id_eleve})"><i class="fas fa-trash"></i></button>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
+    function voirEleve(id) {
+      window.location.href = `eleve-detail.html?id=${id}`;
+    }
+
     async function supprimerEleve(id) {
       if (!confirm('Voulez-vous vraiment supprimer cet élève ?')) return;
       try {
-        await fetch(`${API}/api/eleves/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API}/api/eleves/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.message || 'Erreur suppression');
+        }
         chargerEleves();
       } catch (err) {
-        let eleves = JSON.parse(localStorage.getItem('eleves')) || [];
-        eleves = eleves.filter(e => (e._id || e.matricule) !== id);
-        localStorage.setItem('eleves', JSON.stringify(eleves));
-        chargerEleves();
+        console.error('Erreur suppression élève :', err);
+        alert('Impossible de supprimer l’élève : ' + err.message);
       }
     }
 
-    // Validation formulaire modal
     const form = document.getElementById('ajoutEleveForm');
     const btn = document.getElementById('btnEnregistrerModal');
 
@@ -258,13 +280,11 @@
       el.addEventListener('input', validerFormulaire);
       el.addEventListener('change', validerFormulaire);
     });
-    validerFormulaire();
 
-    // Soumission formulaire modal
     form.addEventListener('submit', async e => {
       e.preventDefault();
       validerFormulaire();
-      if (btn.disabled) return alert("Vérifiez les champs en rouge.");
+      if (btn.disabled) return alert('Vérifiez les champs en rouge.');
 
       const data = {
         matricule: document.getElementById('matricule').value.trim(),
@@ -272,7 +292,7 @@
         prenom: document.getElementById('prenom').value.trim(),
         dateNaissance: document.getElementById('dateNaissance').value,
         sexe: document.querySelector('input[name="sexe"]:checked')?.value || '',
-        classe: document.getElementById('classe').value
+        id_classe: document.getElementById('classe').value
       };
 
       try {
@@ -283,24 +303,22 @@
         });
         const result = await res.json();
         if (!res.ok) throw new Error(result.message || 'Erreur');
-        alert("Élève ajouté avec succès !");
+
+        alert('Élève ajouté avec succès !');
         bootstrap.Modal.getInstance(document.getElementById('modalAjouterEleve')).hide();
         form.reset();
         chargerEleves();
       } catch (err) {
-        // Fallback localStorage
-        let eleves = JSON.parse(localStorage.getItem('eleves')) || [];
-        data._id = 'eleve_' + Date.now();
-        eleves.push(data);
-        localStorage.setItem('eleves', JSON.stringify(eleves));
-        alert("Élève ajouté (mode local) !");
-        bootstrap.Modal.getInstance(document.getElementById('modalAjouterEleve')).hide();
-        form.reset();
-        chargerEleves();
+        console.error('Erreur ajout élève :', err);
+        alert('Impossible d’ajouter l’élève : ' + err.message);
       }
     });
 
-    chargerEleves();
+    document.addEventListener('DOMContentLoaded', async () => {
+      await chargerClasses();
+      chargerEleves();
+      validerFormulaire();
+    });
   </script>
 </body>
 </html>

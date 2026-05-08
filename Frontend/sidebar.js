@@ -5,23 +5,71 @@
 
 (function () {
 
-  const pageCourante = window.location.pathname.split('/').pop() || 'dashboard.html';
+  const routes = window.location.pathname.split('/').filter(Boolean);
+  const role = routes.includes('prof') ? 'prof'
+             : routes.includes('admin') ? 'admin'
+             : routes.includes('eleve') ? 'eleve'
+             : 'public';
+  const pageCourante = routes.pop() || 'dashboard.html';
 
-  const menuItems = [
-    { href: 'dashboard.html',             icon: 'fa-tachometer-alt',       label: 'Tableau de bord',       section: null },
-    { href: null,                          icon: null,                       label: 'ÉLÈVES',                section: true },
-    { href: 'ajouter-eleve.html',         icon: 'fa-user-plus',            label: 'Ajouter un élève',      section: null },
-    { href: 'liste-eleves.html',          icon: 'fa-users',                label: 'Liste des élèves',      section: null },
-    { href: null,                          icon: null,                       label: 'PERSONNEL',             section: true },
-    { href: 'liste-professeurs.html',     icon: 'fa-user-tie',             label: 'Professeurs',           section: null },
-    { href: 'matieres.html',              icon: 'fa-book-open',            label: 'Matières',              section: null },
-    { href: null,                          icon: null,                       label: 'ADMINISTRATION',        section: true },
-    { href: 'factures.html',              icon: 'fa-file-invoice-dollar',  label: 'Factures',              section: null },
-    { href: 'annees-scolaires.html',      icon: 'fa-calendar-alt',         label: 'Années scolaires',      section: null },
-    { href: 'statistiques-globales.html', icon: 'fa-chart-line',           label: 'Statistiques',          section: null },
-    { href: null,                          icon: null,                       label: 'SYSTÈME',               section: true },
-    { href: 'parametres.html',            icon: 'fa-sliders-h',            label: 'Paramètres',            section: null },
-  ];
+  const menus = {
+    admin: [
+      { href: 'dashboard.html',             icon: 'fa-tachometer-alt',       label: 'Tableau de bord',       section: null },
+      { href: null,                          icon: null,                       label: 'ÉLÈVES',                section: true },
+      { href: 'ajouter-eleve.html',         icon: 'fa-user-plus',            label: 'Ajouter un élève',      section: null },
+      { href: 'liste-eleves.html',          icon: 'fa-users',                label: 'Liste des élèves',      section: null },
+      { href: null,                          icon: null,                       label: 'PERSONNEL',             section: true },
+      { href: 'liste-professeurs.html',     icon: 'fa-user-tie',             label: 'Professeurs',           section: null },
+      { href: 'matieres.html',              icon: 'fa-book-open',            label: 'Matières',              section: null },
+      { href: null,                          icon: null,                       label: 'ADMINISTRATION',        section: true },
+      { href: 'factures.html',              icon: 'fa-file-invoice-dollar',  label: 'Factures',              section: null },
+      { href: 'annees-scolaires.html',      icon: 'fa-calendar-alt',         label: 'Années scolaires',      section: null },
+      { href: 'statistiques-globales.html', icon: 'fa-chart-line',           label: 'Statistiques',          section: null },
+      { href: null,                          icon: null,                       label: 'SYSTÈME',               section: true },
+      { href: 'parametres.html',            icon: 'fa-sliders-h',            label: 'Paramètres',            section: null },
+    ],
+    prof: [
+      { href: 'dashboard.html',         icon: 'fa-tachometer-alt',  label: 'Tableau de bord', section: null },
+      { href: null,                     icon: null,                label: 'GESTION',        section: true },
+      { href: 'saisie-notes.html',      icon: 'fa-pen',            label: 'Saisie des notes', section: null },
+      { href: 'mes-classes.html',       icon: 'fa-users',          label: 'Mes classes',     section: null },
+      { href: 'mes-matieres.html',      icon: 'fa-book',           label: 'Mes matières',    section: null },
+      { href: 'statistiques-classes.html', icon: 'fa-chart-line',   label: 'Statistiques',    section: null },
+      { href: 'absences.html',          icon: 'fa-user-times',     label: 'Absences',        section: null },
+      { href: null,                     icon: null,                label: 'SYSTÈME',        section: true },
+      { href: '../login.html',          icon: 'fa-sign-out-alt',   label: 'Déconnexion',     section: null }
+    ],
+    eleve: [
+      { href: 'dashboard.html',         icon: 'fa-tachometer-alt',  label: 'Tableau de bord', section: null },
+      { href: null,                     icon: null,                label: 'MON ESPACE',      section: true },
+      { href: 'mes-bulletins.html',     icon: 'fa-file-alt',       label: 'Mes bulletins',   section: null },
+      { href: 'bulletin-detail.html',   icon: 'fa-eye',            label: 'Détail bulletin', section: null },
+      { href: '../login.html',          icon: 'fa-sign-out-alt',   label: 'Déconnexion',     section: null }
+    ],
+    public: [
+      { href: 'index.html',             icon: 'fa-home',            label: 'Accueil',           section: null },
+      { href: 'login.html',             icon: 'fa-right-to-bracket',label: 'Connexion',        section: null },
+      { href: 'register.html',          icon: 'fa-user-plus',       label: 'Inscription',      section: null },
+      { href: 'forgot-password.html',   icon: 'fa-key',             label: 'Mot de passe oublié', section: null }
+    ]
+  };
+
+  const users = {
+    admin: { name: 'Administrateur', role: 'Super Admin', avatar: 'AD' },
+    prof:  { name: 'Professeur',   role: 'Enseignant',  avatar: 'PR' },
+    eleve: { name: 'Élève',        role: 'Étudiant',    avatar: 'EL' },
+    public:{ name: 'Visiteur',     role: 'Invité',      avatar: 'VS' }
+  };
+
+  const menuItems = menus[role] || menus.public;
+  const currentUser = users[role] || users.public;
+  const hasSidebar = role !== 'public';
+
+  // ── Body class conventions ──
+  document.body.classList.add('dynamic-layout');
+  if (!hasSidebar) {
+    document.body.classList.add('no-sidebar', 'public-page');
+  }
 
   // ── Google Fonts ──
   const fontLink = document.createElement('link');
@@ -54,9 +102,14 @@
 
     body {
       font-family: 'DM Sans', system-ui, sans-serif;
-      background: #f1f5f9;
       min-height: 100vh;
+    }
+    body:not(.public-page) {
+      background: #f1f5f9;
       color: #1e293b;
+    }
+    body.public-page {
+      padding-top: var(--header-h);
     }
 
     /* ══════════════ HEADER ══════════════ */
@@ -68,6 +121,9 @@
       display: flex; justify-content: space-between; align-items: center;
       padding: 0 1.5rem 0 calc(var(--sidebar-w) + 1.5rem);
       transition: padding 0.3s ease;
+    }
+    .no-sidebar .top-header {
+      padding: 0 1.5rem;
     }
     .header-left { display: flex; align-items: center; gap: 1rem; }
     .menu-toggle {
@@ -245,6 +301,9 @@
       background: #f1f5f9;
       min-height: calc(100vh - var(--header-h) - 52px);
     }
+    .no-sidebar .main-content {
+      margin-left: 0;
+    }
 
     /* ══════════════ FOOTER ══════════════ */
     .app-footer {
@@ -266,6 +325,7 @@
     .footer-brand .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
     .app-footer a { color: var(--accent); text-decoration: none; }
     .app-footer a:hover { text-decoration: underline; }
+    .no-sidebar .app-footer { margin-left: 0; }
 
     /* ══════════════ TABLE COMMUN ══════════════ */
     .table-card { border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
@@ -324,6 +384,9 @@
   `;
   document.head.appendChild(style);
 
+  // Remove static header/sidebar/footer when present
+  document.querySelectorAll('header.top-header, aside.sidebar, footer.app-footer').forEach(el => el.remove());
+
   // ── Header ──
   const header = document.createElement('header');
   header.className = 'top-header';
@@ -341,10 +404,10 @@
         <i class="fas fa-search"></i>
       </button>
       <div class="header-user">
-        <div class="user-avatar">AD</div>
+        <div class="user-avatar">${currentUser.avatar}</div>
         <div>
-          <div class="user-name">Administrateur</div>
-          <div class="user-role">Super Admin</div>
+          <div class="user-name">${currentUser.name}</div>
+          <div class="user-role">${currentUser.role}</div>
         </div>
         <i class="fas fa-chevron-down" style="color:#6b7280;font-size:0.7rem;margin-left:4px;"></i>
       </div>
@@ -404,7 +467,9 @@
 
   // ── Injection ──
   document.body.insertBefore(header, document.body.firstChild);
-  document.body.insertBefore(sidebar, document.body.children[1]);
+  if (hasSidebar) {
+    document.body.insertBefore(sidebar, document.body.children[1]);
+  }
   document.body.appendChild(footer);
 
   // ── Hamburger ──

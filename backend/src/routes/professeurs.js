@@ -26,6 +26,73 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/professeurs/:id
+router.get('/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await pool.query(`
+      SELECT 
+        p.id_professeur,
+        u.nom,
+        u.prenom,
+        u.email,
+        p.matiere_principale,
+        p.statut,
+        p.telephone
+      FROM professeurs p
+      JOIN utilisateurs u ON u.id_utilisateur = p.id_utilisateur
+      WHERE p.id_professeur = $1
+    `, [id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Professeur non trouvé' });
+    }
+
+    res.json({ success: true, professeur: result.rows[0] });
+  } catch (err) {
+    console.error('Erreur GET professeur :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
+// PUT /api/professeurs/:id
+router.put('/:id', async (req, res) => {
+  const { id } = req.params;
+  const { nom, prenom, email, telephone, matiere_principale, statut } = req.body;
+
+  if (!nom || !prenom || !telephone || !matiere_principale) {
+    return res.status(400).json({ success: false, message: 'nom, prenom, telephone et matiere_principale sont obligatoires' });
+  }
+
+  try {
+    const profResult = await pool.query(
+      'SELECT id_utilisateur FROM professeurs WHERE id_professeur = $1',
+      [id]
+    );
+
+    if (profResult.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Professeur non trouvé' });
+    }
+
+    const idUtilisateur = profResult.rows[0].id_utilisateur;
+
+    await pool.query(
+      `UPDATE utilisateurs SET nom = $1, prenom = $2, email = $3 WHERE id_utilisateur = $4`,
+      [nom.trim(), prenom.trim(), email || null, idUtilisateur]
+    );
+
+    await pool.query(
+      `UPDATE professeurs SET matiere_principale = $1, telephone = $2, statut = $3 WHERE id_professeur = $4`,
+      [matiere_principale.trim(), telephone.trim(), statut || 'Actif', id]
+    );
+
+    res.json({ success: true, message: 'Professeur mis à jour avec succès' });
+  } catch (err) {
+    console.error('Erreur PUT professeur :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 // POST /api/professeurs
 router.post('/', async (req, res) => {
   const { nom, prenom, email, telephone, matiere_principale } = req.body;

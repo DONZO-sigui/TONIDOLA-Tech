@@ -31,6 +31,7 @@ const profRoutes = require('./src/routes/prof');
 const eleveRoutes = require('./src/routes/eleve');
 
 app.use('/', authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/admin', adminRoutes);
 app.use('/prof', profRoutes);
 app.use('/eleve', eleveRoutes);
@@ -44,6 +45,10 @@ const iaRoutes = require('./src/routes/ia');
 const professeursApiRoutes = require('./src/routes/professeurs');
 const facturesApiRoutes = require('./src/routes/factures');
 const matieresApiRoutes = require('./src/routes/matieres');
+const statsApiRoutes = require('./src/routes/stats');
+const anneesApiRoutes = require('./src/routes/annees');
+const settingsApiRoutes = require('./src/routes/settings');
+const notesApiRoutes = require('./src/routes/notes');
 
 // Note : On ne recharge pas authRoutes ici, on l'a déjà chargé plus haut
 
@@ -53,6 +58,10 @@ app.use('/api/ia', iaRoutes);
 app.use('/api/professeurs', professeursApiRoutes);
 app.use('/api/factures', facturesApiRoutes);
 app.use('/api/matieres', matieresApiRoutes);
+app.use('/api/stats', statsApiRoutes);
+app.use('/api/annees', anneesApiRoutes);
+app.use('/api/settings', settingsApiRoutes);
+app.use('/api/notes', notesApiRoutes);
 
 // ========================
 // PAGE 404

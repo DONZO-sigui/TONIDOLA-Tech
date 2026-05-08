@@ -282,10 +282,10 @@
         if (!data.success) throw new Error(data.message);
 
         toutesLesMatieres = data.matieres || [];
-        localStorage.setItem('matieres', JSON.stringify(toutesLesMatieres));
       } catch(err) {
-        console.error('Erreur chargement matieres, fallback localStorage:', err);
-        toutesLesMatieres = JSON.parse(localStorage.getItem('matieres')) || [];
+        console.error('Erreur chargement matieres :', err);
+        toutesLesMatieres = [];
+        afficherFlash('Impossible de charger les matières.');
       }
       afficherMatieres(toutesLesMatieres);
       document.getElementById('sousTitre').textContent = `${toutesLesMatieres.length} matière(s) enregistrée(s)`;

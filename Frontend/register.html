@@ -202,12 +202,24 @@
       });
     });
 
-    // Validation simple côté client
+    const API = 'http://localhost:3000/api/auth';
     const form = document.getElementById('registerForm');
     const messageSucces = document.getElementById('messageSucces');
     const messageErreur = document.getElementById('messageErreur');
 
-    form.addEventListener('submit', function(e) {
+    async function envoyerInscription(data) {
+      const res = await fetch(`${API}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      return await res.json().then(result => {
+        if (!res.ok) throw new Error(result.message || 'Erreur lors de l’inscription');
+        return result;
+      });
+    }
+
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
 
       if (!form.checkValidity()) {
@@ -223,14 +235,32 @@
         return;
       }
 
-      // Simulation inscription réussie
-      messageSucces.style.display = 'block';
-      messageErreur.style.display = 'none';
+      const role = document.querySelector('.role-btn.active').dataset.role;
+      const roleMapping = role === 'prof' ? 'professeur' : role;
+      const payload = {
+        role: roleMapping,
+        username: document.getElementById('identifiant').value.trim(),
+        password,
+        nom: document.getElementById('nom').value.trim(),
+        prenom: document.getElementById('prenom').value.trim(),
+        email: document.getElementById('email').value.trim() || null
+      };
 
-      setTimeout(() => {
-        window.location.href = 'login.html';
-      }, 2500);
+      try {
+        await envoyerInscription(payload);
+        messageSucces.style.display = 'block';
+        messageErreur.style.display = 'none';
+        form.reset();
+        setTimeout(() => {
+          window.location.href = 'login.html';
+        }, 2000);
+      } catch (err) {
+        messageErreur.textContent = err.message || 'Erreur lors de l’inscription';
+        messageErreur.style.display = 'block';
+        messageSucces.style.display = 'none';
+      }
     });
   </script>
+  <script src="sidebar.js"></script>
 </body>
 </html>

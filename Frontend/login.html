@@ -180,10 +180,10 @@
 
         if (role === 'admin') {
           labelIdentifiant.textContent = "Identifiant administrateur";
-          identifiantInput.placeholder = "Ex : admin2026";
+          identifiantInput.placeholder = "Ex : admin123";
         } else if (role === 'prof') {
           labelIdentifiant.textContent = "Matricule professeur";
-          identifiantInput.placeholder = "Ex : PROF001";
+          identifiantInput.placeholder = "Ex : prof123";
         } else if (role === 'eleve') {
           labelIdentifiant.textContent = "Matricule élève";
           identifiantInput.placeholder = "Ex : 2026-001";
@@ -191,11 +191,11 @@
       });
     });
 
-    // Validation et simulation connexion (comme avant)
+    const API = 'http://localhost:3000/api/auth';
     const form = document.getElementById('loginForm');
     const messageErreur = document.getElementById('messageErreur');
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
 
       if (!form.checkValidity()) {
@@ -207,27 +207,32 @@
       const password = document.getElementById('password').value;
       const role = document.querySelector('.role-btn.active').dataset.role;
 
-      // Simulation (à remplacer par fetch vers /login plus tard)
-      const credentials = {
-        admin: { identifiant: 'admin', password: 'admin123' },
-        prof: { identifiant: 'prof', password: 'prof123' },
-        eleve: { identifiant: 'eleve', password: 'eleve123' }
-      };
+      try {
+        const response = await fetch(`${API}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: identifiant, password, role })
+        });
 
-      if (
-        credentials[role] &&
-        identifiant.toLowerCase() === credentials[role].identifiant &&
-        password === credentials[role].password
-      ) {
-        // Redirection selon rôle
-        if (role === 'admin') window.location.href = 'admin/dashboard.html';
-        else if (role === 'prof') window.location.href = 'prof/dashboard.html';
-        else if (role === 'eleve') window.location.href = 'eleve/dashboard.html';
-      } else {
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || 'Identifiant ou mot de passe incorrect');
+        }
+
+        if (role === 'admin') {
+          window.location.href = 'admin/dashboard.html';
+        } else if (role === 'prof') {
+          window.location.href = 'prof/dashboard.html';
+        } else if (role === 'eleve') {
+          window.location.href = 'eleve/dashboard.html';
+        }
+      } catch (err) {
+        messageErreur.textContent = err.message || 'Erreur de connexion';
         messageErreur.style.display = 'block';
         setTimeout(() => messageErreur.style.display = 'none', 5000);
       }
     });
   </script>
+  <script src="sidebar.js"></script>
 </body>
 </html>
