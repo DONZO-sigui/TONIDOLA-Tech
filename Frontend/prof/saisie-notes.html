@@ -111,7 +111,12 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    const API = 'http://localhost:3000';
+    // Auth check
+    const _tok = sessionStorage.getItem('token');
+    if (!_tok) { window.location.href = '/login.html'; }
+    const authHeaders = () => ({ 'Authorization': 'Bearer ' + sessionStorage.getItem('token') });
+
+    const API = '';
     let classesDisponibles = [];
     let elevesParClasse = [];
 
@@ -133,7 +138,7 @@
 
     async function chargerClasses() {
       try {
-        const res = await fetch(`${API}/api/prof/classes`);
+        const res = await fetch(`${API}/api/notes/classes`, { headers: authHeaders() });
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
         const data = await res.json();
         classesDisponibles = data.classes || [];
@@ -168,11 +173,11 @@
       }
 
       try {
-        const res = await fetch(`${API}/api/eleves`);
+        const res = await fetch(`${API}/api/notes/classes/${classeId}/notes?trimestre=${trimestre}`, { headers: authHeaders() });
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
         const data = await res.json();
         if (!data.success) throw new Error(data.message || 'Erreur de récupération');
-        elevesParClasse = data.eleves.filter(e => String(e.id_classe) === classeId);
+        elevesParClasse = data.eleves || [];
       } catch (err) {
         console.error('Erreur chargement élèves :', err);
         alert('Impossible de charger les élèves.');
@@ -228,7 +233,7 @@
       try {
         const res = await fetch(`${API}/api/notes`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
           body: JSON.stringify({ notes })
         });
 
@@ -258,6 +263,9 @@
         chargerEleves();
       }
     });
+
+    document.getElementById('classeSelect').addEventListener('change', chargerEleves);
+    document.getElementById('trimestreSelect').addEventListener('change', chargerEleves);
   </script>
   <script src="../sidebar.js"></script>
 </body>

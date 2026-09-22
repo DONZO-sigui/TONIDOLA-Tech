@@ -21,8 +21,24 @@ async function ensureAnneesTable() {
 
 ensureAnneesTable();
 
+// GET /api/annees/active - Récupérer l'année scolaire active
+router.get('/active', async (_req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id_annee, annee_scolaire, date_debut, date_fin, statut FROM annees_scolaires WHERE statut = 'Active' LIMIT 1`
+    );
+    if (result.rows.length === 0) {
+      return res.json({ success: true, annee: null, annee_scolaire: '2025-2026' });
+    }
+    res.json({ success: true, annee: result.rows[0], annee_scolaire: result.rows[0].annee_scolaire });
+  } catch (err) {
+    console.error('Erreur GET année active :', err);
+    res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+});
+
 // GET /api/annees - Récupérer toutes les années scolaires
-router.get('/', async (req, res) => {
+router.get('/', async (_req, res) => {
   try {
     const result = await pool.query(
       'SELECT id_annee, annee_scolaire, date_debut, date_fin, statut FROM annees_scolaires ORDER BY annee_scolaire DESC'

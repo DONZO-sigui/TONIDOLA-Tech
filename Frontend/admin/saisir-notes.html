@@ -139,7 +139,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">Espace Professeur</div>
     <ul class="sidebar-menu">
-      <li><a href="dashboard-prof.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+      <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
       <li><a href="#" class="active"><i class="fas fa-pen"></i> Saisir des notes</a></li>
       <li><a href="mes-classes.html"><i class="fas fa-users-rectangle"></i> Mes classes</a></li>
       <li><a href="bulletins.html"><i class="fas fa-file-alt"></i> Bulletins</a></li>
@@ -205,7 +205,12 @@
       document.getElementById('sidebar').classList.toggle('active');
     });
 
-    const API = 'http://localhost:3000';
+    // Auth check
+    const _tok = sessionStorage.getItem('token');
+    if (!_tok) { window.location.href = '/login.html'; }
+    const authHeaders = () => ({ 'Authorization': 'Bearer ' + sessionStorage.getItem('token') });
+
+    const API = '';
     const classeSelect = document.getElementById('classeSelect');
     const trimestreSelect = document.getElementById('trimestreSelect');
     const elevesContainer = document.getElementById('elevesContainer');
@@ -217,7 +222,7 @@
     // Charger les classes du professeur
     async function chargerClasses() {
       try {
-        const res = await fetch(`${API}/api/notes/classes`);
+        const res = await fetch(`${API}/api/notes/classes`, { headers: authHeaders() });
         if (!res.ok) throw new Error('Erreur chargement classes');
 
         const data = await res.json();
@@ -248,13 +253,13 @@
       elevesContainer.innerHTML = '<p class="text-center">Chargement des élèves...</p>';
 
       try {
-        const res = await fetch(`${API}/api/classes/${classeId}/eleves`);
+        const res = await fetch(`${API}/api/notes/classes/${classeId}/notes?trimestre=${trimestreSelect.value}`, { headers: authHeaders() });
         if (!res.ok) throw new Error('Erreur');
 
         const data = await res.json();
         if (!data.success) throw new Error(data.message);
 
-        eleves = data.eleves;
+        eleves = data.eleves || [];
         afficherFormulaireNotes();
         btnEnregistrer.disabled = false;
       } catch (err) {
@@ -355,9 +360,9 @@
       }
 
       try {
-        const res = await fetch('http://localhost:3000/api/notes', {
+        const res = await fetch('/api/notes', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
           body: JSON.stringify({ notes: notesData })
         });
 
@@ -376,7 +381,7 @@
 
     // Événements
     classeSelect.addEventListener('change', chargerEleves);
-    trimestreSelect.addEventListener('change', afficherFormulaireNotes);
+    trimestreSelect.addEventListener('change', chargerEleves);
     document.addEventListener('input', validerNotes);
     btnEnregistrer.addEventListener('click', enregistrerNotes);
 

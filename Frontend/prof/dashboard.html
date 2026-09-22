@@ -64,8 +64,8 @@
       <div class="d-flex align-items-center gap-3">
         <i class="fas fa-bell text-muted fa-lg"></i>
         <div class="d-flex align-items-center gap-2">
-          <img src="https://ui-avatars.com/api/?name=Mamadou+Diallo&background=dc3545&color=fff" alt="Avatar" class="rounded-circle" width="42">
-          <span class="fw-medium">Mamadou Diallo</span>
+          <img src="https://ui-avatars.com/api/?name=Prof&background=dc3545&color=fff" alt="Avatar" class="rounded-circle" width="42" id="profAvatar">
+          <span class="fw-medium" id="profNom">Professeur</span>
         </div>
       </div>
     </div>
@@ -118,7 +118,6 @@
   <a href="saisie-notes.html" class="btn btn-primary btn-lg px-5">
     Saisir toutes les notes
   </a>
-</a>
           </div>
         </div>
       </div>
@@ -148,6 +147,41 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../sidebar.js"></script>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      const token = sessionStorage.getItem('token');
+      const userJson = sessionStorage.getItem('user');
+      if (!token || !userJson) { window.location.href = '/login.html'; return; }
+
+      const user = JSON.parse(userJson);
+      const nomEl = document.getElementById('profNom');
+      if (nomEl) nomEl.textContent = `${user.prenom} ${user.nom}`;
+      const avatarEl = document.getElementById('profAvatar');
+      if (avatarEl) avatarEl.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.prenom + '+' + user.nom)}&background=dc3545&color=fff`;
+
+      try {
+        const r = await fetch('/api/stats/globales', { headers: { 'Authorization': 'Bearer ' + token } });
+        const d = await r.json();
+        if (d.success) {
+          const statVals = document.querySelectorAll('.stat-value');
+          if (statVals[0]) statVals[0].textContent = d.totalEleves;
+          if (statVals[1]) statVals[1].textContent = d.totalMatieres;
+        }
+      } catch (e) { console.error('Erreur stats:', e); }
+
+      document.querySelectorAll('.sidebar-menu a').forEach(a => {
+        if (a.textContent.trim().toLowerCase().includes('déconnexion')) {
+          a.href = '#';
+          a.addEventListener('click', async (ev) => {
+            ev.preventDefault();
+            await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+            sessionStorage.clear();
+            window.location.href = '/login.html';
+          });
+        }
+      });
+    });
+  </script>
 </body>
 </html>

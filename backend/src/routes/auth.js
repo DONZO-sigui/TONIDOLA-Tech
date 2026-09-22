@@ -1,10 +1,10 @@
-
-// backend/routes/auth.js
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+const { JWT_SECRET } = require('../middlewares/jwtMiddleware');
 
 const normalizeRole = (role) => {
   if (!role) return null;
@@ -28,45 +28,38 @@ router.post('/login', async (req, res) => {
   }
 
   try {
-    // Rechercher l'utilisateur par username ou email
     const userResult = await pool.query(
-      `SELECT id_utilisateur, username, mot_de_passe, role, prenom, nom 
-       FROM utilisateurs 
+      `SELECT id_utilisateur, username, mot_de_passe, role, prenom, nom
+       FROM utilisateurs
        WHERE (username = $1 OR email = $1)`,
       [username]
     );
 
     if (userResult.rows.length === 0) {
-      return res.status(401).json({
-        success: false,
-        message: "Identifiant ou mot de passe incorrect"
-      });
+      return res.status(401).json({ success: false, message: "Identifiant ou mot de passe incorrect" });
     }
 
     const user = userResult.rows[0];
-
-    // Vérifier le mot de passe
     const passwordMatch = await bcrypt.compare(password, user.mot_de_passe);
 
     if (!passwordMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Identifiant ou mot de passe incorrect"
-      });
+      return res.status(401).json({ success: false, message: "Identifiant ou mot de passe incorrect" });
     }
 
-    // Vérifier que le rôle correspond (sécurité supplémentaire)
     if (normalizedRole && user.role !== normalizedRole) {
-      return res.status(403).json({
-        success: false,
-        message: "Vous n'avez pas les droits pour ce rôle"
-      });
+      return res.status(403).json({ success: false, message: "Vous n'avez pas les droits pour ce rôle" });
     }
 
-    // Connexion réussie → on renvoie les infos utilisateur
+    const token = jwt.sign(
+      { id: user.id_utilisateur, username: user.username, role: user.role, prenom: user.prenom, nom: user.nom },
+      JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+
     res.json({
       success: true,
       message: "Connexion réussie",
+      token,
       user: {
         id: user.id_utilisateur,
         username: user.username,
@@ -78,10 +71,7 @@ router.post('/login', async (req, res) => {
 
   } catch (err) {
     console.error('Erreur login :', err);
-    res.status(500).json({
-      success: false,
-      message: "Erreur serveur lors de la connexion"
-    });
+    res.status(500).json({ success: false, message: "Erreur serveur lors de la connexion" });
   }
 });
 
@@ -89,24 +79,10 @@ router.post('/login', async (req, res) => {
 // INSCRIPTION / REGISTER
 // ========================
 router.post('/register', async (req, res) => {
-  const {
-    role,
-    username,
-    password,
-    nom,
-    prenom,
-    email,
-    telephone,
-    matiere_principale,
-    sexe,
-    dateNaissance
-  } = req.body;
+  const { role, username, password, nom, prenom, email, telephone, matiere_principale, sexe, dateNaissance } = req.body;
 
   if (!role || !username || !password || !nom || !prenom) {
-    return res.status(400).json({
-      success: false,
-      message: 'role, username, password, nom et prenom sont obligatoires'
-    });
+    return res.status(400).json({ success: false, message: 'role, username, password, nom et prenom sont obligatoires' });
   }
 
   const normalizedRole = normalizeRole(role);
@@ -132,16 +108,14 @@ router.post('/register', async (req, res) => {
 
     if (normalizedRole === 'prof') {
       await pool.query(
-        `INSERT INTO professeurs (id_utilisateur, matiere_principale, telephone, statut)
-         VALUES ($1, $2, $3, 'Actif')`,
+        `INSERT INTO professeurs (id_utilisateur, matiere_principale, telephone, statut) VALUES ($1, $2, $3, 'Actif')`,
         [idUtilisateur, matiere_principale || null, telephone || null]
       );
     }
 
     if (normalizedRole === 'eleve') {
       await pool.query(
-        `INSERT INTO eleves (id_utilisateur, matricule, date_naissance, sexe)
-         VALUES ($1, $2, $3, $4)`,
+        `INSERT INTO eleves (id_utilisateur, matricule, date_naissance, sexe) VALUES ($1, $2, $3, $4)`,
         [idUtilisateur, username.trim(), dateNaissance || null, sexe || null]
       );
     }
@@ -152,12 +126,12 @@ router.post('/register', async (req, res) => {
     if (err.code === '23505') {
       return res.status(409).json({ success: false, message: 'Cet identifiant existe déjà' });
     }
-    res.status(500).json({ success: false, message: 'Erreur serveur lors de l’inscription' });
+    res.status(500).json({ success: false, message: "Erreur serveur lors de l'inscription" });
   }
 });
 
 // ========================
-// MOT DE PASSE OUBLIÉ (déjà fait précédemment)
+// MOT DE PASSE OUBLIÉ
 // ========================
 router.post('/forgot-password', async (req, res) => {
   const { email } = req.body;
@@ -168,9 +142,7 @@ router.post('/forgot-password', async (req, res) => {
 
   try {
     const userResult = await pool.query(
-      `SELECT id_utilisateur, prenom, nom, email 
-       FROM utilisateurs 
-       WHERE email = $1 OR username = $1`,
+      `SELECT id_utilisateur, prenom, nom, email FROM utilisateurs WHERE email = $1 OR username = $1`,
       [email]
     );
 
@@ -183,26 +155,26 @@ router.post('/forgot-password', async (req, res) => {
     const tokenExpiry = new Date(Date.now() + 30 * 60 * 1000);
 
     await pool.query(
-      `UPDATE utilisateurs 
-       SET reset_password_token = $1, reset_password_expires = $2 
-       WHERE id_utilisateur = $3`,
+      `UPDATE utilisateurs SET reset_password_token = $1, reset_password_expires = $2 WHERE id_utilisateur = $3`,
       [resetToken, tokenExpiry, user.id_utilisateur]
     );
 
-    console.log(`🔑 Lien de réinitialisation pour ${user.prenom} ${user.nom}`);
-    console.log(`Email : ${user.email}`);
-    console.log(`Token : ${resetToken}`);
+    console.log(`Lien de réinitialisation pour ${user.prenom} ${user.nom} — Token: ${resetToken}`);
 
-    res.json({
-      success: true,
-      message: "Un lien de réinitialisation a été envoyé à votre email",
-      debug_token: resetToken   // À supprimer en production
-    });
+    res.json({ success: true, message: "Un lien de réinitialisation a été envoyé à votre email" });
 
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: "Erreur serveur" });
   }
+});
+
+// ========================
+// DÉCONNEXION
+// ========================
+router.post('/logout', (req, res) => {
+  req.session.destroy(() => {});
+  res.json({ success: true, message: 'Déconnexion réussie' });
 });
 
 module.exports = router;

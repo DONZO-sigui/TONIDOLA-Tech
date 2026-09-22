@@ -55,15 +55,15 @@
       </button>
       <div class="collapse navbar-collapse" id="navbarNav">
         <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link" href="../login.html">Déconnexion</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" id="btnLogout">Déconnexion</a></li>
         </ul>
       </div>
     </div>
   </nav>
 
   <div class="container mt-5">
-    <h2 class="mb-4">Bonjour, Aïssatou Camara</h2>
-    <p class="lead text-muted mb-5">Classe de 6ème A</p>
+    <h2 class="mb-4" id="eleveNom">Bonjour...</h2>
+    <p class="lead text-muted mb-5" id="eleveClasse">Chargement...</p>
 
     <!-- Cartes principales -->
     <div class="row g-4 mb-5">
@@ -73,13 +73,13 @@
           <div class="card-body">
             <ul class="list-group list-group-flush">
               <li class="list-group-item d-flex justify-content-between">
-                Moyenne générale <span class="badge bg-success">13.8 / 20</span>
+                Moyenne générale <span class="badge bg-success" id="eleveMoyenne">—</span>
               </li>
               <li class="list-group-item d-flex justify-content-between">
-                Rang classe <span class="badge bg-primary">12ᵉ / 38</span>
+                Rang classe <span class="badge bg-primary">—</span>
               </li>
               <li class="list-group-item d-flex justify-content-between">
-                Mention <span class="badge bg-warning">Assez Bien</span>
+                Mention <span class="badge bg-warning" id="eleveMention">—</span>
               </li>
               <li class="list-group-item d-flex justify-content-between">
                 Absences <span class="badge bg-danger">4 heures</span>
@@ -123,6 +123,45 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../sidebar.js"></script>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      const token = sessionStorage.getItem('token');
+      const userJson = sessionStorage.getItem('user');
+      if (!token || !userJson) { window.location.href = '/login.html'; return; }
+
+      const user = JSON.parse(userJson);
+      document.getElementById('eleveNom').textContent = `Bonjour, ${user.prenom} ${user.nom}`;
+
+      document.getElementById('btnLogout').addEventListener('click', async (e) => {
+        e.preventDefault();
+        await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+        sessionStorage.clear();
+        window.location.href = '/login.html';
+      });
+
+      const headers = { 'Authorization': 'Bearer ' + token };
+      try {
+        const elevesRes = await fetch('/api/eleves', { headers });
+        const elevesData = await elevesRes.json();
+        if (elevesData.success) {
+          const eleve = elevesData.eleves.find(e =>
+            e.matricule === user.username || String(e.id_eleve) === String(user.id)
+          );
+          if (eleve) {
+            if (eleve.classe) document.getElementById('eleveClasse').textContent = `Classe de ${eleve.classe}`;
+
+            const notesRes = await fetch(`/api/notes/eleves/${eleve.id_eleve}/notes`, { headers });
+            const notesData = await notesRes.json();
+            if (notesData.success) {
+              const moy = notesData.moyenne;
+              document.getElementById('eleveMoyenne').textContent = moy !== null ? `${moy} / 20` : '— / 20';
+              document.getElementById('eleveMention').textContent = notesData.mention || '—';
+            }
+          }
+        }
+      } catch (e) { console.error('Erreur chargement élève:', e); }
+    });
+  </script>
 </body>
 </html>

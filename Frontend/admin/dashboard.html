@@ -270,7 +270,7 @@
     <!-- Titre page -->
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
-        <div class="page-hello">👋 Bonjour, SIGUI LE PRINCE</div>
+        <div class="page-hello" id="pageHello">👋 Bonjour...</div>
         <div class="page-date" id="pageDate"></div>
       </div>
       <button class="btn-blue px-4 py-2" style="font-size:0.9rem;border-radius:10px;"
@@ -521,32 +521,50 @@
   <script src="../sidebar.js"></script>
 
   <script>
-    const API = 'http://localhost:3000';
+    // Auth check
+    const _token = sessionStorage.getItem(‘token’);
+    const _userJson = sessionStorage.getItem(‘user’);
+    if (!_token || !_userJson) { window.location.href = ‘/login.html’; }
+    else {
+      const _u = JSON.parse(_userJson);
+      const helloEl = document.getElementById(‘pageHello’);
+      if (helloEl) helloEl.textContent = `👋 Bonjour, ${_u.prenom} ${_u.nom}`;
+    }
+
+    // Déconnexion
+    document.querySelectorAll(‘a’).forEach(a => {
+      if (a.textContent.trim().toLowerCase().includes(‘déconnexion’)) {
+        a.addEventListener(‘click’, async (ev) => {
+          ev.preventDefault();
+          await fetch(‘/api/auth/logout’, { method: ‘POST’ }).catch(() => {});
+          sessionStorage.clear();
+          window.location.href = ‘/login.html’;
+        });
+      }
+    });
+
+    const API = ‘’;
 
     // Date du jour
-    document.getElementById('pageDate').textContent = new Date().toLocaleDateString('fr-FR', {
-      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    document.getElementById(‘pageDate’).textContent = new Date().toLocaleDateString(‘fr-FR’, {
+      weekday: ‘long’, year: ‘numeric’, month: ‘long’, day: ‘numeric’
     });
 
     // Stats depuis l’API
     async function chargerStats() {
+      const token = sessionStorage.getItem(‘token’);
+      const headers = { ‘Authorization’: ‘Bearer ‘ + token };
       try {
-        const [e, p, m] = await Promise.all([
-          fetch(`${API}/api/eleves`).then(r => r.ok ? r.json() : { eleves: [] }),
-          fetch(`${API}/api/professeurs`).then(r => r.ok ? r.json() : { professeurs: [] }),
-          fetch(`${API}/api/matieres`).then(r => r.ok ? r.json() : { matieres: [] })
-        ]);
-
-        animCount('totalEleves',   (e.eleves   || []).length);
-        animCount('totalProfs',    (p.professeurs || []).length);
-        animCount('totalMatieres', (m.matieres || []).length);
-        animCount('joursFeries',   9);
+        const r = await fetch(`/api/stats/globales`, { headers });
+        const data = await r.json();
+        if (data.success) {
+          animCount(‘totalEleves’,   data.totalEleves);
+          animCount(‘totalProfs’,    data.totalProfs);
+          animCount(‘totalMatieres’, data.totalMatieres);
+          animCount(‘joursFeries’,   9);
+        }
       } catch (err) {
-        console.error('Erreur chargement stats :', err);
-        animCount('totalEleves', 0);
-        animCount('totalProfs', 0);
-        animCount('totalMatieres', 0);
-        animCount('joursFeries', 9);
+        console.error(‘Erreur chargement stats :’, err);
       }
     }
 
